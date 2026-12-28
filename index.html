@@ -1593,6 +1593,7 @@
     </div>
   </div>
 
+  <script src="./backend/mayday-live-sync.js"></script>
   <script>
     // Embedded photorealistic assets
     const ASSETS = {
@@ -2246,7 +2247,11 @@
       });
       if (state.mayday.pings.length > 12) state.mayday.pings.length = 12;
       if (window.SXS_MAYDAY_BACKEND && typeof window.SXS_MAYDAY_BACKEND.sendPing === "function" && delivered) {
-        window.SXS_MAYDAY_BACKEND.sendPing(state.mayday.pings[0], state.mayday, state.profile).catch(() => {});
+        window.SXS_MAYDAY_BACKEND.sendPing(state.mayday.pings[0], state.mayday, state.profile, state.selectedArea)
+          .then((id) => {
+            if (id) { liveLastError = ""; startLivePolling(); }
+          })
+          .catch((err) => { liveLastError = err.message || "Sync failed"; });
       }
     }
 
@@ -2452,9 +2457,197 @@
       showToast("Crew member acknowledged your GPS pin!");
     }
 
+    let liveAlerts = [];
+    let liveSyncTimer = null;
+    let liveLastError = "";
+
+    function isLiveSync() {
+      return !!(window.SXS_MAYDAY_BACKEND && typeof window.SXS_MAYDAY_BACKEND.isConfigured === "function" && window.SXS_MAYDAY_BACKEND.isConfigured());
+    }
+
+    function haversineMi(lat1, lng1, lat2, lng2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const R = 3958.8;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function syncDemoChrome() {
+      const live = isLiveSync();
+      const sigGrp = document.getElementById("toolbarSignalGroup");
+      if (sigGrp) sigGrp.style.display = live ? "none" : "flex";
+    }
+
+    async function pollLiveMaydays() {
+      if (!isLiveSync()) return;
+      try {
+        const rows = await window.SXS_MAYDAY_BACKEND.fetchActiveAlerts();
+        liveAlerts = Array.isArray(rows) ? rows : [];
+        liveLastError = "";
+
+        // If this phone has an active Mayday alert, check for real responder acks & messages!
+        const myAlertId = window.SXS_MAYDAY_BACKEND.getActiveAlertId();
+        if (myAlertId && state.mayday.status !== "ready") {
+          const acks = await window.SXS_MAYDAY_BACKEND.fetchAcks(myAlertId);
+          if (Array.isArray(acks) && acks.length > 0) {
+            const firstResponder = acks.find(a => a.eta_minutes !== null && a.eta_minutes !== undefined) || acks[0];
+            if (state.mayday.status === "submitted" && firstResponder && firstResponder.responder_name !== state.profile.name) {
+              state.mayday.status = "ack";
+              state.mayday.responder = {
+                name: firstResponder.responder_name,
+                machine: firstResponder.responder_machine || "SxS Crew Rig",
+                distance: "Live GPS",
+                eta: `${firstResponder.eta_minutes || 10} min`,
+                gear: ["Confirmed Live"],
+                vhf: state.mayday.safetyGear.vhfChannel
+              };
+              showToast(`${firstResponder.responder_name} is on the way!`);
+            }
+            state.mayday.messages = acks.map(a => ({
+              from: a.responder_name === state.profile.name ? "You" : a.responder_name,
+              time: new Date(a.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+              text: a.message
+            }));
+            saveState();
+          }
+        }
+        if (state.screen === "mayday" || state.screen === "home") render();
+      } catch (err) {
+        liveLastError = err.message || "Could not reach Supabase";
+      }
+    }
+
+    function startLivePolling() {
+      clearInterval(liveSyncTimer);
+      syncDemoChrome();
+      if (!isLiveSync()) return;
+      pollLiveMaydays();
+      liveSyncTimer = setInterval(pollLiveMaydays, 7000);
+    }
+
+    function openLiveSyncModal() {
+      const cfg = window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getConfig ? window.SXS_MAYDAY_BACKEND.getConfig() : null;
+      const connected = isLiveSync();
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title">Live Crew Sync (Supabase)</div>
+          <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+        </div>
+        <span class="tag ${connected ? 'green' : 'blue'} mb-2" style="display:inline-block;">
+          ${connected ? 'Connected — Real Phone-to-Phone Mode' : 'Not Connected — Demo Mode'}
+        </span>
+        <div class="small muted mb-2">
+          Paste your free Supabase <strong>Project URL</strong> and <strong>public anon / publishable key</strong> (never paste your <code>service_role</code> secret key). Keys stay stored only on this phone.
+        </div>
+        <div class="field">
+          <label for="sbUrlInput">Project URL</label>
+          <input class="input mono" id="sbUrlInput" style="font-size:12px;" placeholder="https://xxxxxxxx.supabase.co" value="${esc(cfg ? cfg.url : '')}" />
+        </div>
+        <div class="field">
+          <label for="sbKeyInput">Public anon / publishable key</label>
+          <input class="input mono" id="sbKeyInput" style="font-size:12px;" placeholder="sb_publishable_... or eyJ..." value="${esc(cfg ? cfg.key : '')}" />
+        </div>
+        <div id="sbTestStatus" class="small mb-2" style="color:#93c5fd;"></div>
+        <button class="btn-primary mb-2" id="sbSaveTestBtn" type="button">Save &amp; Test Connection</button>
+        ${connected ? `
+          <button class="btn-green mb-2" id="sbShareCrewBtn" type="button">Copy 1-Tap Crew Setup Link</button>
+          <button class="btn-secondary" id="sbDisconnectBtn" type="button">Disconnect (Back to Demo Mode)</button>
+        ` : ''}
+      `);
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("sbSaveTestBtn").onclick = async () => {
+        const statusEl = document.getElementById("sbTestStatus");
+        const url = document.getElementById("sbUrlInput").value.trim();
+        const key = document.getElementById("sbKeyInput").value.trim();
+        if (!window.SXS_MAYDAY_BACKEND) {
+          statusEl.style.color = "#fca5a5";
+          statusEl.textContent = "Live sync script is only active on the published site (GitHub Pages / PWA).";
+          return;
+        }
+        statusEl.style.color = "#93c5fd";
+        statusEl.textContent = "Testing connection to Supabase...";
+        try {
+          const saved = window.SXS_MAYDAY_BACKEND.saveConfig(url, key);
+          await window.SXS_MAYDAY_BACKEND.testConnection(saved);
+          statusEl.style.color = "#86efac";
+          statusEl.textContent = "Connected! Live phone-to-phone Mayday is ON.";
+          showToast("Live Crew Sync connected!");
+          startLivePolling();
+          setTimeout(() => { closeModal(); render(); }, 650);
+        } catch (err) {
+          statusEl.style.color = "#fca5a5";
+          statusEl.textContent = "Error: " + (err.message || "Could not connect. Check URL, key & SQL table.");
+        }
+      };
+      const shareBtn = document.getElementById("sbShareCrewBtn");
+      if (shareBtn) shareBtn.onclick = () => {
+        const shareUrl = window.SXS_MAYDAY_BACKEND.getShareUrl();
+        navigator.clipboard?.writeText(shareUrl).catch(() => {});
+        showToast("Crew setup link copied — text it to your buddies!");
+      };
+      const discBtn = document.getElementById("sbDisconnectBtn");
+      if (discBtn) discBtn.onclick = () => {
+        window.SXS_MAYDAY_BACKEND.clearConfig();
+        liveAlerts = [];
+        clearInterval(liveSyncTimer);
+        syncDemoChrome();
+        closeModal();
+        render();
+        showToast("Disconnected — back in Demo Mode");
+      };
+    }
+
+    function openAckModal(alertRow) {
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title">Respond to ${esc(alertRow.rider_name)}</div>
+          <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+        </div>
+        <div class="small mb-2" style="color:#dbe4f0;">
+          <strong>${esc(alertRow.issue)}</strong> &middot; ${esc(alertRow.riding_area)} &middot; ${esc(alertRow.machine || 'SxS')}
+        </div>
+        <div class="field">
+          <label>Your ETA</label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+            ${[5, 10, 15, 25].map((min, i) => `<button class="chip ${i === 1 ? 'active' : ''}" data-eta="${min}" type="button" style="text-align:center;">${min}m</button>`).join("")}
+          </div>
+        </div>
+        <div class="field">
+          <label for="ackMsg">Message to rider</label>
+          <textarea class="textarea" id="ackMsg" placeholder="e.g., On my way with tow strap & spare belt!"></textarea>
+        </div>
+        <button class="btn-green" id="ackSendBtn" type="button">Send "I'm On My Way"</button>
+      `);
+      let chosenEta = 10;
+      document.getElementById("mClose").onclick = closeModal;
+      document.querySelectorAll("[data-eta]").forEach(b => {
+        b.onclick = () => {
+          chosenEta = Number(b.dataset.eta);
+          document.querySelectorAll("[data-eta]").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+        };
+      });
+      document.getElementById("ackSendBtn").onclick = async () => {
+        const msg = document.getElementById("ackMsg").value.trim() || `On my way to your GPS pin! ETA ~${chosenEta} min.`;
+        try {
+          await window.SXS_MAYDAY_BACKEND.acknowledgeAlert(alertRow.id, state.profile.name, state.profile.machine, chosenEta, msg);
+          closeModal();
+          showToast(`Sent ack to ${alertRow.rider_name}!`);
+          pollLiveMaydays();
+        } catch (err) {
+          showToast("Failed: " + (err.message || "Try again"));
+        }
+      };
+    }
+
     function resolveMayday() {
       const m = state.mayday;
       const totalPings = (m.pings || []).length;
+      if (isLiveSync() && window.SXS_MAYDAY_BACKEND.getActiveAlertId()) {
+        window.SXS_MAYDAY_BACKEND.resolveAlert().catch(() => {});
+      }
       if (m.status !== "ready") {
         m.history.unshift({
           id: "h-" + Date.now(),
@@ -2462,7 +2655,7 @@
           area: state.selectedArea,
           issue: m.issue,
           signalReached: `${m.status === "queued" ? "Unsent (Canceled)" : m.status === "submitted" ? "Submitted → All Clear" : "Acknowledged → Resolved"} · ${totalPings} GPS ping${totalPings === 1 ? '' : 's'}`,
-          resolution: m.status === "ack" ? "Stand down sent after Jake M. ack" : "Cleared by rider"
+          resolution: m.status === "ack" ? `Stand down sent after ${m.responder.name} ack` : "Cleared by rider"
         });
       }
       clearInterval(retryTimer);
@@ -2701,13 +2894,23 @@
       const area = AREAS[state.selectedArea];
       const issues = ["Breakdown / Belt", "Rolled / Stuck", "Out of Fuel", "Medical / Injury", "Lost / Low Batt"];
 
-      const signalStrip = `
+      const liveConnected = isLiveSync();
+      const signalStrip = liveConnected ? `
+        <div class="metal-card" style="padding:9px 10px;margin-bottom:9px;border-color:rgba(74,222,128,0.45);">
+          <div class="row-between">
+            <div class="row-gap">
+              <span class="tag green">LIVE SYNC ON</span>
+              <span class="small" style="color:#dcfce7;font-weight:700;">${liveAlerts.length} active alert${liveAlerts.length === 1 ? '' : 's'}</span>
+            </div>
+            <button class="demo-pill" id="btnOpenLiveSync" type="button">Settings</button>
+          </div>
+          ${liveLastError ? `<div class="small mt-2" style="color:#fca5a5;">${esc(liveLastError)}</div>` : ''}
+        </div>
+      ` : `
         <div class="metal-card" style="padding:9px 10px;margin-bottom:9px;">
           <div class="row-between" style="margin-bottom:6px;">
-            <span style="font-size:12px;font-weight:800;color:#e2e8f0;">Test Signal Condition</span>
-            <span class="tag ${state.signal === 'good' ? 'green' : state.signal === 'weak' ? 'amber' : 'red'}">
-              ${state.signal === 'good' ? 'Good 5G' : state.signal === 'weak' ? 'Weak / Patchy' : 'No Signal (Offline)'}
-            </span>
+            <span style="font-size:12px;font-weight:800;color:#e2e8f0;">Demo Signal Simulator</span>
+            <button class="demo-pill active-cobalt" id="btnOpenLiveSync" type="button" style="padding:3px 8px;">Connect Live</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
             <button class="chip ${state.signal === 'good' ? 'active' : ''}" data-md-sig="good" type="button" style="text-align:center;">Good</button>
@@ -2720,7 +2923,7 @@
       const tabs = `
         <div class="seg-tabs">
           <button class="seg-tab ${state.maydayTab === 'sos' ? 'active' : ''}" data-md-tab="sos" type="button">SOS Alert</button>
-          <button class="seg-tab ${state.maydayTab === 'crew' ? 'active' : ''}" data-md-tab="crew" type="button">Nearby (3)</button>
+          <button class="seg-tab ${state.maydayTab === 'crew' ? 'active' : ''}" data-md-tab="crew" type="button">${liveConnected ? `Live (${liveAlerts.length})` : 'Live / Crew'}</button>
           <button class="seg-tab ${state.maydayTab === 'gear' ? 'active' : ''}" data-md-tab="gear" type="button">Safety Gear</button>
           <button class="seg-tab ${state.maydayTab === 'history' ? 'active' : ''}" data-md-tab="history" type="button">History</button>
         </div>
@@ -2879,7 +3082,47 @@
           `;
         }
       } else if (state.maydayTab === "crew") {
-        tabBody = `
+        const myCoords = getActiveCoords();
+        const liveSection = liveConnected ? `
+          <div class="metal-card" style="padding:10px;margin-bottom:10px;border-color:rgba(74,222,128,0.4);">
+            <div class="row-between mb-2">
+              <strong style="font-size:13px;color:#86efac;">Active Mayday Alerts (${liveAlerts.length})</strong>
+              <button class="demo-pill" id="btnRefreshLiveAlerts" type="button">Refresh</button>
+            </div>
+            ${liveAlerts.length === 0 ? `
+              <div class="small muted">All clear — no active Mayday alerts right now. When another rider triggers Mayday, their live GPS pin appears here automatically.</div>
+            ` : liveAlerts.map(a => {
+              const dist = haversineMi(myCoords.lat, myCoords.lng, a.last_lat, a.last_lng);
+              const distTxt = isFinite(dist) ? `${dist.toFixed(1)} mi away` : a.riding_area;
+              const isAcked = a.status === "acknowledged";
+              return `
+                <div class="state-banner ${isAcked ? 'ack' : 'submitted'}" style="margin-bottom:8px;">
+                  <div class="row-between mb-2">
+                    <span class="pill-status ${isAcked ? 'ack' : 'submitted'}">${isAcked ? 'ACKED' : 'NEEDS HELP'}</span>
+                    <span class="small" style="font-weight:700;color:#fff;">${esc(distTxt)}</span>
+                  </div>
+                  <div style="font-weight:900;font-size:15px;color:#fff;">${esc(a.rider_name)} &middot; ${esc(a.issue)}</div>
+                  <div class="small" style="color:#e2e8f0;margin:2px 0;">${esc(a.machine || 'SxS')} &middot; ${esc(a.riding_area)} &middot; ${a.riders_count || 1} rider(s)</div>
+                  <div class="mono small" style="color:#cbd5e1;">${Number(a.last_lat).toFixed(5)}, ${Number(a.last_lng).toFixed(5)} (&plusmn;${a.last_accuracy_m || 12}m)</div>
+                  ${a.note ? `<div class="small mt-2" style="color:#fef3c7;">&ldquo;${esc(a.note)}&rdquo;</div>` : ''}
+                  <div class="gps-actions">
+                    <a class="gps-action-btn" href="${esc(getMapsUrl(Number(a.last_lat), Number(a.last_lng)))}" target="_blank" rel="noopener">Open Maps</a>
+                    <button class="gps-action-btn" data-ack-alert="${esc(a.id)}" type="button" style="background:#15803d;border-color:#4ade80;color:#fff;">On My Way</button>
+                    <button class="gps-action-btn" data-resolve-alert="${esc(a.id)}" type="button">Resolve</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `
+          <div class="metal-card" style="padding:12px;margin-bottom:10px;border-color:rgba(29,120,255,0.5);">
+            <div style="font-weight:900;font-size:14px;color:#fff;margin-bottom:4px;">Turn On Real Phone-to-Phone Alerts</div>
+            <div class="small muted mb-2">Connect your free Supabase project so Mayday alerts &amp; live GPS pings show up on every buddy's phone automatically.</div>
+            <button class="btn-primary" id="btnOpenLiveSyncBody" type="button">Connect Supabase (Free)</button>
+          </div>
+        `;
+
+        tabBody = liveSection + `
           <div class="toggle-row" id="toggleCanRespond">
             <div>
               <div style="font-weight:800;font-size:13px;">Ready to Respond to Maydays</div>
@@ -3443,18 +3686,55 @@
       const resBtn = document.getElementById("btnResolveMayday");
       if (resBtn) resBtn.onclick = resolveMayday;
 
+      const openSync = document.getElementById("btnOpenLiveSync");
+      if (openSync) openSync.onclick = openLiveSyncModal;
+      const openSyncBody = document.getElementById("btnOpenLiveSyncBody");
+      if (openSyncBody) openSyncBody.onclick = openLiveSyncModal;
+      const refLive = document.getElementById("btnRefreshLiveAlerts");
+      if (refLive) refLive.onclick = async () => {
+        showToast("Checking live alerts...");
+        await pollLiveMaydays();
+      };
+      document.querySelectorAll("[data-ack-alert]").forEach(b => {
+        b.onclick = () => {
+          const row = liveAlerts.find(x => String(x.id) === String(b.dataset.ackAlert));
+          if (row) openAckModal(row);
+        };
+      });
+      document.querySelectorAll("[data-resolve-alert]").forEach(b => {
+        b.onclick = async () => {
+          try {
+            await window.SXS_MAYDAY_BACKEND.resolveAlert(b.dataset.resolveAlert);
+            showToast("Alert marked resolved");
+            pollLiveMaydays();
+          } catch (err) {
+            showToast("Error: " + (err.message || "Try again"));
+          }
+        };
+      });
+
       document.querySelectorAll("[data-quick-reply]").forEach(b => {
         b.onclick = () => {
-          state.mayday.messages.push({ from: "You", time: nowTimeStr(), text: b.dataset.quickReply });
+          const text = b.dataset.quickReply;
+          state.mayday.messages.push({ from: "You", time: nowTimeStr(), text });
           saveState();
           render();
-          setTimeout(() => {
-            if (state.mayday.status === "ack") {
-              state.mayday.messages.push({ from: state.mayday.responder.name, time: nowTimeStr(), text: "Copy that — rolling past Milepost 3 now, see your whip light soon!" });
-              saveState();
-              if (state.screen === "mayday") render();
-            }
-          }, 900);
+          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.getActiveAlertId()) {
+            window.SXS_MAYDAY_BACKEND.postStatusMessage(
+              window.SXS_MAYDAY_BACKEND.getActiveAlertId(),
+              state.profile.name,
+              state.profile.machine,
+              text
+            ).then(() => pollLiveMaydays()).catch(() => {});
+          } else {
+            setTimeout(() => {
+              if (state.mayday.status === "ack") {
+                state.mayday.messages.push({ from: state.mayday.responder.name, time: nowTimeStr(), text: "Copy that — rolling past Milepost 3 now, see your whip light soon!" });
+                saveState();
+                if (state.screen === "mayday") render();
+              }
+            }, 900);
+          }
         };
       });
 
@@ -3831,6 +4111,8 @@
     // Boot
     render();
     setSignal(state.signal);
+    syncDemoChrome();
+    startLivePolling();
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reducedMotion) {
       autoLaunchTimer = setTimeout(hideLaunch, 2800);

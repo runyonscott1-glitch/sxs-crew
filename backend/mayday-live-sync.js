@@ -1,90 +1,257 @@
 /**
- * SXS CREW — Live Mayday GPS Sync Adapter (Supabase Free Tier)
+ * SXS CREW — Live Phone-to-Phone Mayday Sync Client (Supabase Free Tier)
+ * Zero external dependencies — uses standard fetch() against Supabase PostgREST.
  *
- * To activate real phone-to-phone Mayday GPS pinging:
- * 1. Create a free project at https://supabase.com
- * 2. Run backend/supabase-mayday.sql in the SQL Editor
- * 3. Copy your Project URL & Publishable/Anon Key below
- * 4. Include <script src="./backend/mayday-live-sync.js"></script> before </body> in index.html
+ * Config resolution order:
+ *  1. URL query params (?sb_url=...&sb_key=...) -> auto-saved to localStorage for one-tap crew onboarding
+ *  2. localStorage['sxs_supabase_cfg'] (entered in-app via Live Crew Sync)
+ *  3. Optional hardcoded defaults below (leave empty to keep per-device setup)
  */
+(function () {
+  const DEFAULT_URL = "";
+  const DEFAULT_ANON_KEY = "";
+  const CFG_STORAGE_KEY = "sxs_supabase_cfg";
+  const ALERT_ID_KEY = "sxs_active_alert_id";
 
-const SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-
-async function sbFetch(path, options = {}) {
-  if (SUPABASE_URL.includes("YOUR_PROJECT_ID")) {
-    throw new Error("Supabase not configured yet — running in local demo mode.");
+  function cleanUrl(u) {
+    return String(u || "").trim().replace(/\/+$/, "");
   }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    ...options,
-    headers: {
+
+  function loadCfg() {
+    // Allow one-tap crew invite link: ?sb_url=https://...&sb_key=...
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const u = params.get("sb_url");
+      const k = params.get("sb_key");
+      if (u && k && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cleanUrl(u))) {
+        const cfg = { url: cleanUrl(u), key: k.trim() };
+        localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(cfg));
+        // Clean URL bar without reloading
+        const clean = window.location.origin + window.location.pathname + window.location.hash;
+        window.history.replaceState({}, "", clean);
+        return cfg;
+      }
+    } catch {}
+
+    try {
+      const raw = localStorage.getItem(CFG_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.url && parsed.key) {
+          return { url: cleanUrl(parsed.url), key: String(parsed.key).trim() };
+        }
+      }
+    } catch {}
+
+    if (DEFAULT_URL && DEFAULT_ANON_KEY && !DEFAULT_URL.includes("YOUR_PROJECT")) {
+      return { url: cleanUrl(DEFAULT_URL), key: DEFAULT_ANON_KEY.trim() };
+    }
+    return null;
+  }
+
+  function getActiveAlertId() {
+    try { return localStorage.getItem(ALERT_ID_KEY) || null; } catch { return null; }
+  }
+  function setActiveAlertId(id) {
+    try {
+      if (id) localStorage.setItem(ALERT_ID_KEY, id);
+      else localStorage.removeItem(ALERT_ID_KEY);
+    } catch {}
+  }
+
+  async function sbFetch(path, options = {}, cfgOverride = null) {
+    const cfg = cfgOverride || loadCfg();
+    if (!cfg || !cfg.url || !cfg.key) {
+      throw new Error("Live Sync is not configured yet.");
+    }
+    const headers = {
       "Content-Type": "application/json",
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      apikey: cfg.key,
       Prefer: "return=representation",
       ...(options.headers || {})
+    };
+    // Legacy JWT anon keys use Bearer; newer sb_publishable_ keys work with apikey header alone or Bearer
+    if (cfg.key.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.key}`;
     }
-  });
-  if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
-  return res.json();
-}
+    const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
+      ...options,
+      headers
+    });
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const body = await res.json();
+        if (body && (body.message || body.hint)) {
+          detail = body.message || body.hint;
+        }
+      } catch {}
+      throw new Error(detail);
+    }
+    const txt = await res.text();
+    return txt ? JSON.parse(txt) : [];
+  }
 
-let activeAlertId = null;
+  window.SXS_MAYDAY_BACKEND = {
+    getConfig() {
+      return loadCfg();
+    },
 
-window.SXS_MAYDAY_BACKEND = {
-  async sendPing(ping, maydayState, profile) {
-    // Create parent alert on first live ping
-    if (!activeAlertId) {
-      const [alert] = await sbFetch("mayday_alerts", {
+    isConfigured() {
+      return !!loadCfg();
+    },
+
+    saveConfig(url, key) {
+      const cfg = { url: cleanUrl(url), key: String(key || "").trim() };
+      if (!cfg.url || !cfg.key) throw new Error("Enter both Project URL and public key.");
+      if (!/^https:\/\/.+/i.test(cfg.url)) throw new Error("Project URL must start with https://");
+      if (/service_role|sb_secret_/i.test(cfg.key)) {
+        throw new Error("Do NOT use your secret/service_role key here — use the public anon or publishable key.");
+      }
+      localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(cfg));
+      return cfg;
+    },
+
+    clearConfig() {
+      localStorage.removeItem(CFG_STORAGE_KEY);
+      setActiveAlertId(null);
+    },
+
+    getShareUrl() {
+      const cfg = loadCfg();
+      if (!cfg) return "";
+      const base = window.location.origin + window.location.pathname;
+      return `${base}?sb_url=${encodeURIComponent(cfg.url)}&sb_key=${encodeURIComponent(cfg.key)}`;
+    },
+
+    getActiveAlertId,
+    setActiveAlertId,
+
+    async testConnection(cfgOverride = null) {
+      const rows = await sbFetch("mayday_alerts?select=id&limit=1", { method: "GET" }, cfgOverride);
+      return { ok: true, count: Array.isArray(rows) ? rows.length : 0 };
+    },
+
+    async sendPing(ping, maydayState, profile, ridingArea) {
+      if (!this.isConfigured()) return null;
+      let alertId = getActiveAlertId();
+      if (!alertId) {
+        const [alert] = await sbFetch("mayday_alerts", {
+          method: "POST",
+          body: JSON.stringify({
+            rider_name: profile.name || "Rider",
+            machine: profile.machine || "SxS",
+            riding_area: ridingArea || profile.homeArea || "Oregon Dunes",
+            issue: maydayState.issue || "Breakdown / Belt",
+            riders_count: maydayState.riders || 1,
+            note: maydayState.note || "",
+            vhf_channel: (maydayState.safetyGear && maydayState.safetyGear.vhfChannel) || "CH 4",
+            status: "submitted",
+            last_lat: ping.lat,
+            last_lng: ping.lng,
+            last_accuracy_m: Math.round(ping.accM || 12)
+          })
+        });
+        alertId = alert && alert.id ? alert.id : null;
+        if (alertId) setActiveAlertId(alertId);
+      } else {
+        await sbFetch(`mayday_alerts?id=eq.${encodeURIComponent(alertId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            last_lat: ping.lat,
+            last_lng: ping.lng,
+            last_accuracy_m: Math.round(ping.accM || 12),
+            updated_at: new Date().toISOString()
+          })
+        });
+      }
+
+      if (alertId) {
+        await sbFetch("mayday_pings", {
+          method: "POST",
+          body: JSON.stringify({
+            alert_id: alertId,
+            lat: ping.lat,
+            lng: ping.lng,
+            accuracy_m: Math.round(ping.accM || 12),
+            source: ping.source || "live"
+          })
+        });
+      }
+      return alertId;
+    },
+
+    async fetchActiveAlerts() {
+      if (!this.isConfigured()) return [];
+      return sbFetch(
+        "mayday_alerts?status=in.(submitted,acknowledged)&order=updated_at.desc&limit=25",
+        { method: "GET" }
+      );
+    },
+
+    async fetchAcks(alertId) {
+      if (!this.isConfigured() || !alertId) return [];
+      return sbFetch(
+        `mayday_acks?alert_id=eq.${encodeURIComponent(alertId)}&order=created_at.asc&limit=50`,
+        { method: "GET" }
+      );
+    },
+
+    async fetchAlertStatus(alertId) {
+      if (!this.isConfigured() || !alertId) return null;
+      const rows = await sbFetch(
+        `mayday_alerts?id=eq.${encodeURIComponent(alertId)}&limit=1`,
+        { method: "GET" }
+      );
+      return rows && rows[0] ? rows[0] : null;
+    },
+
+    async acknowledgeAlert(alertId, responderName, responderMachine, etaMinutes, message) {
+      await sbFetch("mayday_acks", {
         method: "POST",
         body: JSON.stringify({
-          rider_name: profile.name,
-          machine: profile.machine,
-          riding_area: profile.homeArea || "Oregon Dunes",
-          issue: maydayState.issue,
-          riders_count: maydayState.riders || 1,
-          note: maydayState.note || "",
-          vhf_channel: maydayState.safetyGear?.vhfChannel || "CH 4",
-          status: "submitted",
-          last_lat: ping.lat,
-          last_lng: ping.lng,
-          last_accuracy_m: ping.accM
+          alert_id: alertId,
+          responder_name: responderName || "Crew Rider",
+          responder_machine: responderMachine || "SxS",
+          eta_minutes: Number(etaMinutes) || 10,
+          message: message || `Heading to your live GPS pin! ETA ~${etaMinutes || 10} min.`
         })
       });
-      activeAlertId = alert.id;
-    } else {
-      await sbFetch(`mayday_alerts?id=eq.${activeAlertId}`, {
+      await sbFetch(`mayday_alerts?id=eq.${encodeURIComponent(alertId)}`, {
         method: "PATCH",
         body: JSON.stringify({
-          last_lat: ping.lat,
-          last_lng: ping.lng,
-          last_accuracy_m: ping.accM,
+          status: "acknowledged",
           updated_at: new Date().toISOString()
         })
       });
+    },
+
+    async postStatusMessage(alertId, senderName, senderMachine, text) {
+      await sbFetch("mayday_acks", {
+        method: "POST",
+        body: JSON.stringify({
+          alert_id: alertId,
+          responder_name: senderName || "Rider",
+          responder_machine: senderMachine || "SxS",
+          eta_minutes: null,
+          message: text
+        })
+      });
+    },
+
+    async resolveAlert(alertIdOverride = null) {
+      const alertId = alertIdOverride || getActiveAlertId();
+      if (!alertId || !this.isConfigured()) return;
+      await sbFetch(`mayday_alerts?id=eq.${encodeURIComponent(alertId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "resolved",
+          updated_at: new Date().toISOString()
+        })
+      });
+      if (!alertIdOverride || alertIdOverride === getActiveAlertId()) {
+        setActiveAlertId(null);
+      }
     }
-
-    // Record breadcrumb ping
-    await sbFetch("mayday_pings", {
-      method: "POST",
-      body: JSON.stringify({
-        alert_id: activeAlertId,
-        lat: ping.lat,
-        lng: ping.lng,
-        accuracy_m: ping.accM,
-        source: ping.source
-      })
-    });
-
-    return activeAlertId;
-  },
-
-  async resolveAlert() {
-    if (!activeAlertId) return;
-    await sbFetch(`mayday_alerts?id=eq.${activeAlertId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status: "resolved", updated_at: new Date().toISOString() })
-    });
-    activeAlertId = null;
-  }
-};
+  };
+})();
