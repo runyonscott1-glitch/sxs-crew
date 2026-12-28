@@ -1,4 +1,4 @@
-const CACHE = 'sxs-crew-v6';
+const CACHE = 'sxs-crew-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './privacy.html', './terms.html', './icon-192.png', './icon-512.png', './backend/mayday-live-sync.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

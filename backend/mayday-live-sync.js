@@ -476,6 +476,27 @@
       if (!user || !user.id) return null;
       const rows = await sbFetch(`rider_profiles?id=eq.${encodeURIComponent(user.id)}&limit=1`, { method: "GET" });
       return rows && rows[0] ? rows[0] : null;
+    },
+    async deleteAccount() {
+      const user = this.getCurrentUser();
+      if (!user || !user.id) {
+        saveSession(null);
+        return { deletedAuth: false };
+      }
+      // 1. Best-effort delete rider_profiles row
+      try {
+        await sbFetch(`rider_profiles?id=eq.${encodeURIComponent(user.id)}`, { method: "DELETE" });
+      } catch {}
+      // 2. Call secure delete_my_account() RPC to remove auth.users record
+      let deletedAuth = false;
+      try {
+        await sbFetch("rpc/delete_my_account", { method: "POST", body: "{}" });
+        deletedAuth = true;
+      } catch {}
+      // 3. Sign out & clear local session
+      saveSession(null);
+      setActiveAlertId(null);
+      return { deletedAuth };
     }
   };
 })();

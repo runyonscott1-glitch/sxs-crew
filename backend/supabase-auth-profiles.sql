@@ -33,3 +33,26 @@ create policy "Users insert own profile"
 create policy "Users update own profile"
   on public.rider_profiles for update
   using (auth.uid() = id);
+
+create policy "Users delete own profile"
+  on public.rider_profiles for delete
+  using (auth.uid() = id);
+
+-- Allows a signed-in rider to permanently delete their own auth account (required by Apple & Google).
+-- Safe: deletes ONLY auth.uid() and cascades to public.rider_profiles.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public;
+grant execute on function public.delete_my_account() to authenticated;

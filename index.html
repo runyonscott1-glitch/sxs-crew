@@ -4026,7 +4026,8 @@
             <div class="small mb-2" style="color:#e2e8f0;">${esc(user.email)}</div>
             <div class="small muted mb-2">Your rider profile syncs automatically across phones when you tap <strong>Save Profile</strong>.</div>
             <button class="btn-primary mb-2" id="accSyncNowBtn" type="button">Sync Profile Now</button>
-            <button class="btn-danger" id="accSignOutBtn" type="button">Sign Out</button>
+            <button class="btn-secondary mb-2" id="accSignOutBtn" type="button">Sign Out</button>
+            <button class="btn-danger" id="accDeleteBtn" type="button">Delete Account &amp; Data</button>
           `);
           document.getElementById("mClose").onclick = closeModal;
           document.getElementById("accSyncNowBtn").onclick = async () => {
@@ -4041,6 +4042,35 @@
             closeModal();
             render();
             showToast("Signed out — back in Guest Mode");
+          };
+          document.getElementById("accDeleteBtn").onclick = () => {
+            openModal(`
+              <div class="modal-head">
+                <div class="modal-title" style="color:#fca5a5;">Delete Account?</div>
+                <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+              </div>
+              <div class="state-banner submitted mb-2">
+                <div class="small" style="color:#fecaca;">
+                  This permanently deletes your <strong>${esc(user.email)}</strong> login, synced rider profile, and local saved app data on this phone. This cannot be undone.
+                </div>
+              </div>
+              <button class="btn-danger mb-2" id="accConfirmDeleteBtn" type="button">Yes, Permanently Delete My Account</button>
+              <button class="btn-secondary" id="accCancelDeleteBtn" type="button">Keep My Account</button>
+            `);
+            document.getElementById("mClose").onclick = closeModal;
+            document.getElementById("accCancelDeleteBtn").onclick = closeModal;
+            document.getElementById("accConfirmDeleteBtn").onclick = async () => {
+              const btn = document.getElementById("accConfirmDeleteBtn");
+              btn.textContent = "Deleting...";
+              btn.disabled = true;
+              const res = await window.SXS_MAYDAY_BACKEND.deleteAccount();
+              try { localStorage.removeItem("sxs_crew_state_v1"); } catch {}
+              state = structuredClone(DEFAULT_STATE);
+              saveState();
+              closeModal();
+              render();
+              showToast(res && res.deletedAuth ? "Account permanently deleted." : "Profile & local data cleared.");
+            };
           };
           return;
         }
