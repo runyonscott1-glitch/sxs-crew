@@ -12,6 +12,7 @@ const files = [
   "manifest.json",
   "sw.js",
   "privacy.html",
+  "terms.html",
   "icon-192.png",
   "icon-512.png"
 ];

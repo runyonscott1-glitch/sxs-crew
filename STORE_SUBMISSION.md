@@ -5,6 +5,7 @@ This repo automates both native store builds in the cloud (`GitHub Actions`) —
 ## Ready-to-Use Links & Assets
 - **Live Web App (PWA):** `https://runyonscott1-glitch.github.io/sxs-crew/`
 - **Privacy Policy & 911 Notice (Required by Apple & Google):** `https://runyonscott1-glitch.github.io/sxs-crew/privacy.html`
+- **Terms of Service & EULA (Draft):** `https://runyonscott1-glitch.github.io/sxs-crew/terms.html`
 - **App ID / Bundle ID:** `com.sxscrew.app`
 - **1024×1024 Store Icon (RGB, no alpha):** `store-assets/app-icon-1024.png`
 - **2732×2732 Splash Screen:** `store-assets/splash-2732.png`
