@@ -1,5 +1,5 @@
-const CACHE = 'sxs-crew-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './backend/mayday-live-sync.js'];
+const CACHE = 'sxs-crew-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './privacy.html', './icon-192.png', './icon-512.png', './backend/mayday-live-sync.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -9,7 +9,6 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // Always let Supabase API calls go straight to the network
   if (url.hostname.endsWith('.supabase.co')) return;
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });

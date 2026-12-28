@@ -1,0 +1,25 @@
+{
+  "appId": "com.sxscrew.app",
+  "appName": "SXS CREW",
+  "webDir": "www",
+  "backgroundColor": "#080b10",
+  "android": {
+    "backgroundColor": "#080b10",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#080b10",
+    "contentInset": "automatic"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#080b10"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    }
+  }
+}
