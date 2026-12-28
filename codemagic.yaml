@@ -24,8 +24,9 @@ workflows:
           rm -rf ios
           npx cap add ios
           PLIST="ios/App/App/Info.plist"
-          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string SXS CREW uses your GPS location to show your trail pin, share coordinates via Maps or SMS, and broadcast live Mayday alerts to your crew." "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription SXS CREW uses your GPS location to show your trail pin, share coordinates via Maps or SMS, and broadcast live Mayday alerts to your crew." "$PLIST"
+          GPS_DESC="SXS CREW uses your GPS location to show your trail pin, share coordinates via Maps or SMS, and broadcast live Mayday alerts to your crew."
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string '${GPS_DESC}'" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription '${GPS_DESC}'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || \
             /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
           npx cap sync ios
@@ -44,18 +45,24 @@ workflows:
             --type IOS_APP_STORE \
             --create
           keychain add-certificates
-          xcode-project use-profiles
+          xcode-project use-profiles --project ios/App/App.xcodeproj
 
       - name: Increment build number
         script: |
           cd ios/App
-          agvtool new-version -all "$BUILD_NUMBER"
+          agvtool new-version -all "${BUILD_NUMBER:-1}"
 
       - name: Build signed IPA for TestFlight & App Store
         script: |
-          xcode-project build-ipa \
-            --workspace "$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+          if [ -d "$XCODE_WORKSPACE" ]; then
+            xcode-project build-ipa \
+              --workspace "$XCODE_WORKSPACE" \
+              --scheme "$XCODE_SCHEME"
+          else
+            xcode-project build-ipa \
+              --project ios/App/App.xcodeproj \
+              --scheme "$XCODE_SCHEME"
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

@@ -24,8 +24,9 @@ jobs:
           npx cap add ios
           # Add required Apple App Store GPS location permission strings
           PLIST="ios/App/App/Info.plist"
-          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string SXS CREW uses your GPS location to show your trail pin, share coordinates via Maps or SMS, and broadcast live Mayday alerts to your crew." "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription SXS CREW uses your GPS location to show your trail pin, share coordinates via Maps or SMS, and broadcast live Mayday alerts to your crew." "$PLIST"
+          GPS_DESC="SXS CREW uses your GPS location to show your trail pin, share coordinates via Maps or SMS, and broadcast live Mayday alerts to your crew."
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string '${GPS_DESC}'" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription '${GPS_DESC}'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
           npx cap sync ios
 
