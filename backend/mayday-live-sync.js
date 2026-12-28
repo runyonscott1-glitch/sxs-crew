@@ -252,6 +252,121 @@
       if (!alertIdOverride || alertIdOverride === getActiveAlertId()) {
         setActiveAlertId(null);
       }
+    },
+
+    // --- Shared Group Rides & Seat Requests ---
+    async fetchRides() {
+      if (!this.isConfigured()) return [];
+      return sbFetch("group_rides?order=created_at.desc&limit=40", { method: "GET" });
+    },
+    async createRide(ride) {
+      const [row] = await sbFetch("group_rides", {
+        method: "POST",
+        body: JSON.stringify({
+          area: ride.area,
+          title: ride.title,
+          host: ride.host,
+          host_machine: ride.hostMachine || "",
+          when_label: ride.when,
+          meet_spot: ride.meet,
+          style: ride.style || "Crew Cruise",
+          terrain: ride.terrain === "Dirt" ? "Dirt" : "Sand",
+          open_seats: Number(ride.openSeats) || 0,
+          rigs_going: Number(ride.rigsGoing) || 1,
+          forecast: ride.forecast || "",
+          notes: ride.notes || ""
+        })
+      });
+      return row;
+    },
+    async fetchRideRequests(rideId) {
+      if (!this.isConfigured() || !rideId) return [];
+      return sbFetch(`ride_requests?ride_id=eq.${encodeURIComponent(rideId)}&order=created_at.asc&limit=40`, { method: "GET" });
+    },
+    async createRideRequest(rideId, riderName, riderMachine, kind = "seat") {
+      const [row] = await sbFetch("ride_requests", {
+        method: "POST",
+        body: JSON.stringify({
+          ride_id: rideId,
+          rider_name: riderName || "Rider",
+          rider_machine: riderMachine || "",
+          kind: kind === "rig" ? "rig" : "seat",
+          status: kind === "rig" ? "confirmed" : "pending"
+        })
+      });
+      return row;
+    },
+    async updateRideRequestStatus(reqId, status, rideId, nextOpenSeats = null, nextRigsGoing = null) {
+      await sbFetch(`ride_requests?id=eq.${encodeURIComponent(reqId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status, updated_at: new Date().toISOString() })
+      });
+      if (rideId && (nextOpenSeats !== null || nextRigsGoing !== null)) {
+        const patch = {};
+        if (nextOpenSeats !== null) patch.open_seats = Math.max(0, nextOpenSeats);
+        if (nextRigsGoing !== null) patch.rigs_going = Math.max(1, nextRigsGoing);
+        await sbFetch(`group_rides?id=eq.${encodeURIComponent(rideId)}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch)
+        });
+      }
+    },
+
+    // --- Shared Parts Wanted ---
+    async fetchParts() {
+      if (!this.isConfigured()) return [];
+      return sbFetch("parts_wanted?order=created_at.desc&limit=40", { method: "GET" });
+    },
+    async createPart(part) {
+      const [row] = await sbFetch("parts_wanted", {
+        method: "POST",
+        body: JSON.stringify({
+          area: part.area,
+          cat: part.cat || "Drivetrain",
+          title: part.title,
+          posted_by: part.by || "Rider",
+          urgency: part.urgency || "This Weekend",
+          note: part.note || "",
+          leads_count: 0,
+          latest_lead: ""
+        })
+      });
+      return row;
+    },
+    async addPartLead(partId, nextLeadsCount, leadText) {
+      await sbFetch(`parts_wanted?id=eq.${encodeURIComponent(partId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          leads_count: Math.max(1, Number(nextLeadsCount) || 1),
+          latest_lead: leadText || ""
+        })
+      });
+    },
+
+    // --- Shared Community Feed ---
+    async fetchPosts() {
+      if (!this.isConfigured()) return [];
+      return sbFetch("community_posts?order=created_at.desc&limit=40", { method: "GET" });
+    },
+    async createPost(post) {
+      const [row] = await sbFetch("community_posts", {
+        method: "POST",
+        body: JSON.stringify({
+          author: post.author || "Rider",
+          handle: post.handle || "",
+          area: post.area,
+          img_key: post.img || "hero",
+          caption: post.caption || "",
+          likes_count: 1
+        })
+      });
+      return row;
+    },
+    async likePost(postId, nextLikesCount) {
+      await sbFetch(`community_posts?id=eq.${encodeURIComponent(postId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ likes_count: Math.max(0, Number(nextLikesCount) || 0) })
+      });
     }
   };
 })();

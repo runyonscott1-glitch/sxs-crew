@@ -2519,12 +2519,98 @@
       }
     }
 
+    let liveCommunityReady = false;
+    let isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ""));
+
+    async function pollLiveCommunity() {
+      if (!isLiveSync() || !window.SXS_MAYDAY_BACKEND.fetchRides) return;
+      try {
+        const [ridesRows, partsRows, postRows] = await Promise.all([
+          window.SXS_MAYDAY_BACKEND.fetchRides(),
+          window.SXS_MAYDAY_BACKEND.fetchParts(),
+          window.SXS_MAYDAY_BACKEND.fetchPosts()
+        ]);
+        liveCommunityReady = true;
+
+        if (Array.isArray(ridesRows) && ridesRows.length > 0) {
+          const mapped = ridesRows.map(r => ({
+            id: r.id,
+            _cloud: true,
+            area: r.area,
+            title: r.title,
+            host: r.host,
+            hostMachine: r.host_machine || "SxS",
+            when: r.when_label,
+            meet: r.meet_spot,
+            style: r.style || "Crew Cruise",
+            terrain: r.terrain || "Sand",
+            openSeats: Number(r.open_seats) || 0,
+            rigsGoing: Number(r.rigs_going) || 1,
+            forecast: r.forecast || "",
+            notes: r.notes || "",
+            requestStatus: (state.rides.find(x => x.id === r.id) || {}).requestStatus || "none"
+          }));
+          const locals = state.rides.filter(x => !x._cloud && !isUuid(x.id));
+          state.rides = [...mapped, ...locals];
+        }
+
+        if (Array.isArray(partsRows) && partsRows.length > 0) {
+          const mappedP = partsRows.map(p => ({
+            id: p.id,
+            _cloud: true,
+            area: p.area,
+            cat: p.cat || "Drivetrain",
+            title: p.title,
+            by: p.posted_by,
+            urgency: p.urgency || "This Weekend",
+            note: p.note || "",
+            leads: Number(p.leads_count) || 0,
+            myLead: p.latest_lead || ""
+          }));
+          const localP = state.parts.filter(x => !x._cloud && !isUuid(x.id));
+          state.parts = [...mappedP, ...localP];
+        }
+
+        if (Array.isArray(postRows) && postRows.length > 0) {
+          const mappedF = postRows.map(f => {
+            const prev = state.feed.find(x => x.id === f.id);
+            return {
+              id: f.id,
+              _cloud: true,
+              author: f.author,
+              handle: f.handle || f.area,
+              area: f.area,
+              time: new Date(f.created_at).toLocaleDateString([], { month: "short", day: "numeric" }),
+              img: f.img_key || "hero",
+              caption: f.caption,
+              likes: Number(f.likes_count) || 0,
+              liked: prev ? !!prev.liked : false,
+              comments: prev ? prev.comments : []
+            };
+          });
+          const localF = state.feed.filter(x => !x._cloud && !isUuid(x.id));
+          state.feed = [...mappedF, ...localF];
+        }
+
+        if (["rides", "parts", "feed", "home"].includes(state.screen)) render();
+      } catch {
+        // Community tables not created yet — silently keep local demo items while Mayday stays live
+        liveCommunityReady = false;
+      }
+    }
+
     function startLivePolling() {
       clearInterval(liveSyncTimer);
       syncDemoChrome();
       if (!isLiveSync()) return;
       pollLiveMaydays();
-      liveSyncTimer = setInterval(pollLiveMaydays, 7000);
+      pollLiveCommunity();
+      liveSyncTimer = setInterval(() => {
+        pollLiveMaydays();
+        if (["rides", "rideDetail", "parts", "feed"].includes(state.screen)) {
+          pollLiveCommunity();
+        }
+      }, 8000);
     }
 
     function openLiveSyncModal() {
@@ -3793,9 +3879,9 @@
           <button class="btn-primary" id="nrSave" type="button">Post Group Ride</button>
         `);
         document.getElementById("mClose").onclick = closeModal;
-        document.getElementById("nrSave").onclick = () => {
+        document.getElementById("nrSave").onclick = async () => {
           const title = document.getElementById("nrTitle").value.trim() || `${state.selectedArea} Crew Run`;
-          state.rides.unshift({
+          const newRide = {
             id: "r-" + Date.now(),
             area: state.selectedArea,
             title,
@@ -3810,11 +3896,18 @@
             forecast: AREAS[state.selectedArea].weather.split("·").slice(0,2).join("·").trim(),
             notes: `Hosted by ${state.profile.name}. Check VHF ${state.mayday.safetyGear.vhfChannel}.`,
             requestStatus: "none"
-          });
+          };
+          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.createRide) {
+            try {
+              const row = await window.SXS_MAYDAY_BACKEND.createRide(newRide);
+              if (row && row.id) { newRide.id = row.id; newRide._cloud = true; }
+            } catch {}
+          }
+          state.rides.unshift(newRide);
           saveState();
           closeModal();
           render();
-          showToast("Group ride posted!");
+          showToast(newRide._cloud ? "Group ride posted live to crew!" : "Group ride posted!");
         };
       };
     }
@@ -3823,13 +3916,43 @@
       const r = state.rides.find(x => x.id === state.selectedRideId);
       if (!r) return;
       const req = document.getElementById("btnReqSeat");
-      if (req) req.onclick = () => { r.requestStatus = "pending"; saveState(); render(); showToast("Passenger seat requested!"); };
+      if (req) req.onclick = async () => {
+        r.requestStatus = "pending";
+        if (isLiveSync() && r._cloud && window.SXS_MAYDAY_BACKEND.createRideRequest) {
+          try {
+            const row = await window.SXS_MAYDAY_BACKEND.createRideRequest(r.id, state.profile.name, state.profile.machine, "seat");
+            if (row && row.id) r._reqId = row.id;
+          } catch {}
+        }
+        saveState(); render(); showToast(r._cloud ? "Live seat request sent to host!" : "Passenger seat requested!");
+      };
       const join = document.getElementById("btnJoinRig");
-      if (join) join.onclick = () => { r.rigsGoing += 1; r.requestStatus = "confirmed"; saveState(); render(); showToast("Joined ride with your rig!"); };
+      if (join) join.onclick = async () => {
+        r.rigsGoing += 1; r.requestStatus = "confirmed";
+        if (isLiveSync() && r._cloud && window.SXS_MAYDAY_BACKEND.createRideRequest) {
+          try {
+            const row = await window.SXS_MAYDAY_BACKEND.createRideRequest(r.id, state.profile.name, state.profile.machine, "rig");
+            await window.SXS_MAYDAY_BACKEND.updateRideRequestStatus(row.id, "confirmed", r.id, r.openSeats, r.rigsGoing);
+          } catch {}
+        }
+        saveState(); render(); showToast("Joined ride with your rig!");
+      };
       const conf = document.getElementById("btnSimConfirm");
-      if (conf) conf.onclick = () => { r.requestStatus = "confirmed"; r.openSeats = Math.max(0, r.openSeats - 1); saveState(); render(); showToast("Host confirmed your seat!"); };
+      if (conf) conf.onclick = async () => {
+        r.requestStatus = "confirmed"; r.openSeats = Math.max(0, r.openSeats - 1);
+        if (isLiveSync() && r._cloud && r._reqId) {
+          try { await window.SXS_MAYDAY_BACKEND.updateRideRequestStatus(r._reqId, "confirmed", r.id, r.openSeats, r.rigsGoing); } catch {}
+        }
+        saveState(); render(); showToast("Host confirmed your seat!");
+      };
       const dec = document.getElementById("btnSimDecline");
-      if (dec) dec.onclick = () => { r.requestStatus = "declined"; saveState(); render(); showToast("Host declined request"); };
+      if (dec) dec.onclick = async () => {
+        r.requestStatus = "declined";
+        if (isLiveSync() && r._cloud && r._reqId) {
+          try { await window.SXS_MAYDAY_BACKEND.updateRideRequestStatus(r._reqId, "declined", r.id, r.openSeats, r.rigsGoing); } catch {}
+        }
+        saveState(); render(); showToast("Host declined request");
+      };
       const can = document.getElementById("btnCancelReq");
       if (can) can.onclick = () => { r.requestStatus = "none"; saveState(); render(); };
     }
@@ -3965,13 +4088,16 @@
             <button class="btn-primary" id="leadSend" type="button">Send Lead</button>
           `);
           document.getElementById("mClose").onclick = closeModal;
-          document.getElementById("leadSend").onclick = () => {
+          document.getElementById("leadSend").onclick = async () => {
             p.myLead = document.getElementById("leadTxt").value.trim() || "Check Pacific Coast SXS — they had one yesterday.";
             p.leads += 1;
+            if (isLiveSync() && p._cloud && window.SXS_MAYDAY_BACKEND.addPartLead) {
+              try { await window.SXS_MAYDAY_BACKEND.addPartLead(p.id, p.leads, p.myLead); } catch {}
+            }
             saveState();
             closeModal();
             render();
-            showToast("Lead sent!");
+            showToast(p._cloud ? "Lead posted live!" : "Lead sent!");
           };
         };
       });
@@ -3990,10 +4116,10 @@
           <button class="btn-primary" id="ppSave" type="button">Post Request</button>
         `);
         document.getElementById("mClose").onclick = closeModal;
-        document.getElementById("ppSave").onclick = () => {
+        document.getElementById("ppSave").onclick = async () => {
           const title = document.getElementById("ppTitle").value.trim();
           if (!title) { showToast("Enter a part name"); return; }
-          state.parts.unshift({
+          const newPart = {
             id: "p-" + Date.now(),
             area: state.selectedArea,
             cat: document.getElementById("ppCat").value,
@@ -4003,11 +4129,18 @@
             note: document.getElementById("ppNote").value.trim() || "Message me if you have a spare nearby.",
             leads: 0,
             myLead: ""
-          });
+          };
+          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.createPart) {
+            try {
+              const row = await window.SXS_MAYDAY_BACKEND.createPart(newPart);
+              if (row && row.id) { newPart.id = row.id; newPart._cloud = true; }
+            } catch {}
+          }
+          state.parts.unshift(newPart);
           saveState();
           closeModal();
           render();
-          showToast("Part request posted!");
+          showToast(newPart._cloud ? "Part request posted live!" : "Part request posted!");
         };
       };
     }
@@ -4019,6 +4152,9 @@
           if (!post) return;
           post.liked = !post.liked;
           post.likes += post.liked ? 1 : -1;
+          if (isLiveSync() && post._cloud && window.SXS_MAYDAY_BACKEND.likePost) {
+            window.SXS_MAYDAY_BACKEND.likePost(post.id, post.likes).catch(() => {});
+          }
           saveState();
           render();
         };
@@ -4041,8 +4177,8 @@
           <button class="btn-primary" id="fpSave" type="button">Post to Feed</button>
         `);
         document.getElementById("mClose").onclick = closeModal;
-        document.getElementById("fpSave").onclick = () => {
-          state.feed.unshift({
+        document.getElementById("fpSave").onclick = async () => {
+          const newPost = {
             id: "f-" + Date.now(),
             author: state.profile.name,
             handle: `${state.profile.city}, ${state.profile.state}`,
@@ -4053,11 +4189,18 @@
             likes: 1,
             liked: true,
             comments: []
-          });
+          };
+          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.createPost) {
+            try {
+              const row = await window.SXS_MAYDAY_BACKEND.createPost(newPost);
+              if (row && row.id) { newPost.id = row.id; newPost._cloud = true; }
+            } catch {}
+          }
+          state.feed.unshift(newPost);
           saveState();
           closeModal();
           render();
-          showToast("Posted to Community Feed!");
+          showToast(newPost._cloud ? "Posted live to Community Feed!" : "Posted to Community Feed!");
         };
       };
     }
