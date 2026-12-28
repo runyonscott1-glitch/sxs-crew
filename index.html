@@ -3504,7 +3504,24 @@
           <span class="metal-row-right">${ICONS.chevRight}</span>
         </button>
 
-        <button class="btn-primary" id="btnSaveProfile" type="button">Save Profile</button>
+        <button class="metal-row mb-2" id="btnAccountRow" type="button" style="width:100%;">
+          <span class="metal-row-left">
+            <span class="metal-row-icon">${ICONS.shield}</span>
+            <span>
+              <div class="metal-row-label">Rider Account</div>
+              <div class="muted" style="font-style:normal;font-weight:600;">${(window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) ? esc(window.SXS_MAYDAY_BACKEND.getCurrentUser().email) : 'Guest Mode — Sign in to sync profile'}</div>
+            </span>
+          </span>
+          <span class="metal-row-right">
+            <span class="${(window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) ? 'live-tag' : 'preview-tag'}">${(window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) ? 'Signed In' : 'Sign In'}</span>
+            ${ICONS.chevRight}
+          </span>
+        </button>
+
+        <button class="btn-primary mb-2" id="btnSaveProfile" type="button">Save Profile</button>
+        <div style="text-align:center;margin-top:4px;">
+          <a href="./privacy.html" target="_blank" rel="noopener" style="color:#93c5fd;font-size:12px;font-weight:700;text-decoration:none;">Privacy Policy &amp; 911 Safety Notice</a>
+        </div>
       `;
     }
 
@@ -3978,7 +3995,126 @@
       document.getElementById("toggleDirt").onclick = () => { state.profile.dirt = !state.profile.dirt; saveState(); render(); };
       document.getElementById("toggleBuddy").onclick = () => { state.profile.lookingBuddy = !state.profile.lookingBuddy; saveState(); render(); };
       document.getElementById("toggleShareLoc").onclick = () => { state.profile.shareLocation = !state.profile.shareLocation; saveState(); render(); };
-      document.getElementById("btnSaveProfile").onclick = () => { saveState(); showToast("Rider profile saved!"); };
+      document.getElementById("btnSaveProfile").onclick = async () => {
+        saveState();
+        if (window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) {
+          try {
+            await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile);
+            showToast("Profile saved locally & synced to cloud!");
+            return;
+          } catch {}
+        }
+        showToast("Rider profile saved!");
+      };
+
+      const accBtn = document.getElementById("btnAccountRow");
+      if (accBtn) accBtn.onclick = () => {
+        const user = window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser ? window.SXS_MAYDAY_BACKEND.getCurrentUser() : null;
+        if (!isLiveSync()) {
+          openLiveSyncModal();
+          return;
+        }
+        if (user) {
+          openModal(`
+            <div class="modal-head">
+              <div class="modal-title">Rider Account</div>
+              <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+            </div>
+            <span class="tag green mb-2" style="display:inline-block;">Signed In</span>
+            <div class="small mb-2" style="color:#e2e8f0;">${esc(user.email)}</div>
+            <div class="small muted mb-2">Your rider profile syncs automatically across phones when you tap <strong>Save Profile</strong>.</div>
+            <button class="btn-primary mb-2" id="accSyncNowBtn" type="button">Sync Profile Now</button>
+            <button class="btn-danger" id="accSignOutBtn" type="button">Sign Out</button>
+          `);
+          document.getElementById("mClose").onclick = closeModal;
+          document.getElementById("accSyncNowBtn").onclick = async () => {
+            try {
+              await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile);
+              closeModal();
+              showToast("Profile synced to Supabase!");
+            } catch (err) { showToast("Sync error: " + (err.message || "Run supabase-auth-profiles.sql")); }
+          };
+          document.getElementById("accSignOutBtn").onclick = async () => {
+            await window.SXS_MAYDAY_BACKEND.signOut();
+            closeModal();
+            render();
+            showToast("Signed out — back in Guest Mode");
+          };
+          return;
+        }
+        let mode = "signin";
+        openModal(`
+          <div class="modal-head">
+            <div class="modal-title" id="authModalTitle">Sign In to SXS CREW</div>
+            <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+          </div>
+          <div class="grid-2 mb-2">
+            <button class="chip active" id="tabSignIn" type="button" style="text-align:center;">Sign In</button>
+            <button class="chip" id="tabSignUp" type="button" style="text-align:center;">Create Account</button>
+          </div>
+          <div class="field"><label for="authEmail">Email</label><input class="input" id="authEmail" type="email" placeholder="you@example.com" /></div>
+          <div class="field"><label for="authPass">Password (min 6 chars)</label><input class="input" id="authPass" type="password" placeholder="••••••" /></div>
+          <div id="authStatus" class="small mb-2" style="color:#93c5fd;"></div>
+          <button class="btn-primary" id="authSubmitBtn" type="button">Sign In</button>
+        `);
+        const tIn = document.getElementById("tabSignIn");
+        const tUp = document.getElementById("tabSignUp");
+        const titleEl = document.getElementById("authModalTitle");
+        const subBtn = document.getElementById("authSubmitBtn");
+        const stEl = document.getElementById("authStatus");
+        document.getElementById("mClose").onclick = closeModal;
+        tIn.onclick = () => { mode = "signin"; tIn.classList.add("active"); tUp.classList.remove("active"); titleEl.textContent = "Sign In to SXS CREW"; subBtn.textContent = "Sign In"; stEl.textContent = ""; };
+        tUp.onclick = () => { mode = "signup"; tUp.classList.add("active"); tIn.classList.remove("active"); titleEl.textContent = "Create Rider Account"; subBtn.textContent = "Create Account"; stEl.textContent = ""; };
+        subBtn.onclick = async () => {
+          const email = document.getElementById("authEmail").value.trim();
+          const pass = document.getElementById("authPass").value;
+          if (!email || pass.length < 6) {
+            stEl.style.color = "#fca5a5";
+            stEl.textContent = "Enter a valid email and password (at least 6 characters).";
+            return;
+          }
+          stEl.style.color = "#93c5fd";
+          stEl.textContent = mode === "signin" ? "Signing in..." : "Creating account...";
+          try {
+            if (mode === "signup") {
+              const res = await window.SXS_MAYDAY_BACKEND.signUp(email, pass, state.profile.name);
+              if (res.needsConfirm) {
+                stEl.style.color = "#86efac";
+                stEl.textContent = "Account created! Check your email to confirm, then Sign In.";
+                return;
+              }
+              await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile).catch(() => {});
+            } else {
+              await window.SXS_MAYDAY_BACKEND.signIn(email, pass);
+              const cloudProf = await window.SXS_MAYDAY_BACKEND.fetchMyProfile().catch(() => null);
+              if (cloudProf) {
+                state.profile = {
+                  ...state.profile,
+                  name: cloudProf.name || state.profile.name,
+                  city: cloudProf.city || state.profile.city,
+                  state: cloudProf.state || state.profile.state,
+                  stateFull: cloudProf.state_full || state.profile.stateFull,
+                  homeArea: cloudProf.home_area || state.profile.homeArea,
+                  role: cloudProf.role || state.profile.role,
+                  machine: cloudProf.machine || state.profile.machine,
+                  sand: typeof cloudProf.sand === "boolean" ? cloudProf.sand : state.profile.sand,
+                  dirt: typeof cloudProf.dirt === "boolean" ? cloudProf.dirt : state.profile.dirt,
+                  lookingBuddy: typeof cloudProf.looking_buddy === "boolean" ? cloudProf.looking_buddy : state.profile.lookingBuddy,
+                  shareLocation: typeof cloudProf.share_location === "boolean" ? cloudProf.share_location : state.profile.shareLocation,
+                  songId: cloudProf.song_id || state.profile.songId
+                };
+                saveState();
+              }
+            }
+            closeModal();
+            render();
+            showToast(mode === "signup" ? "Welcome to SXS CREW!" : "Signed in & profile synced!");
+          } catch (err) {
+            stEl.style.color = "#fca5a5";
+            stEl.textContent = err.message || "Authentication failed.";
+          }
+        };
+      };
 
       document.getElementById("btnProfileSong").onclick = () => {
         openModal(`

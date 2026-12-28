@@ -12,6 +12,40 @@
   const DEFAULT_ANON_KEY = "";
   const CFG_STORAGE_KEY = "sxs_supabase_cfg";
   const ALERT_ID_KEY = "sxs_active_alert_id";
+  const AUTH_SESSION_KEY = "sxs_auth_session";
+
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(AUTH_SESSION_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      return s && s.access_token ? s : null;
+    } catch { return null; }
+  }
+  function saveSession(session) {
+    try {
+      if (session && session.access_token) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+      else localStorage.removeItem(AUTH_SESSION_KEY);
+    } catch {}
+  }
+
+  async function sbAuthFetch(path, options = {}) {
+    const cfg = loadCfg();
+    if (!cfg || !cfg.url || !cfg.key) throw new Error("Connect Live Sync (Supabase) first.");
+    const headers = {
+      "Content-Type": "application/json",
+      apikey: cfg.key,
+      ...(options.headers || {})
+    };
+    const res = await fetch(`${cfg.url}/auth/v1/${path}`, { ...options, headers });
+    const txt = await res.text();
+    let body = null;
+    try { body = txt ? JSON.parse(txt) : null; } catch {}
+    if (!res.ok) {
+      throw new Error((body && (body.error_description || body.msg || body.message)) || `Auth HTTP ${res.status}`);
+    }
+    return body;
+  }
 
   function cleanUrl(u) {
     return String(u || "").trim().replace(/\/+$/, "");
@@ -64,14 +98,16 @@
     if (!cfg || !cfg.url || !cfg.key) {
       throw new Error("Live Sync is not configured yet.");
     }
+    const session = cfgOverride ? null : loadSession();
     const headers = {
       "Content-Type": "application/json",
       apikey: cfg.key,
       Prefer: "return=representation",
       ...(options.headers || {})
     };
-    // Legacy JWT anon keys use Bearer; newer sb_publishable_ keys work with apikey header alone or Bearer
-    if (cfg.key.startsWith("eyJ")) {
+    if (session && session.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    } else if (cfg.key.startsWith("eyJ")) {
       headers.Authorization = `Bearer ${cfg.key}`;
     }
     const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
@@ -367,6 +403,79 @@
         method: "PATCH",
         body: JSON.stringify({ likes_count: Math.max(0, Number(nextLikesCount) || 0) })
       });
+    },
+
+    // --- Rider Accounts & Profiles (Supabase Auth) ---
+    getSession() {
+      return loadSession();
+    },
+    getCurrentUser() {
+      const s = loadSession();
+      return s && s.user ? s.user : null;
+    },
+    async signUp(email, password, riderName) {
+      const data = await sbAuthFetch("signup", {
+        method: "POST",
+        body: JSON.stringify({ email, password, data: { name: riderName || "Rider" } })
+      });
+      if (data && data.access_token) {
+        saveSession(data);
+        return { user: data.user, needsConfirm: false };
+      }
+      return { user: data && data.user ? data.user : data, needsConfirm: true };
+    },
+    async signIn(email, password) {
+      const data = await sbAuthFetch("token?grant_type=password", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+      });
+      saveSession(data);
+      return data.user;
+    },
+    async signOut() {
+      const s = loadSession();
+      if (s && s.access_token) {
+        try {
+          await sbAuthFetch("logout", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${s.access_token}` }
+          });
+        } catch {}
+      }
+      saveSession(null);
+    },
+    async saveProfileToCloud(profile) {
+      const user = this.getCurrentUser();
+      if (!user || !user.id) return null;
+      const payload = {
+        id: user.id,
+        email: user.email || "",
+        name: profile.name || "Rider",
+        city: profile.city || "",
+        state: profile.state || "OR",
+        state_full: profile.stateFull || profile.state || "Oregon",
+        home_area: profile.homeArea || "Oregon Dunes",
+        role: profile.role === "Passenger" ? "Passenger" : "Driver",
+        machine: profile.machine || "",
+        sand: !!profile.sand,
+        dirt: !!profile.dirt,
+        looking_buddy: !!profile.lookingBuddy,
+        share_location: !!profile.shareLocation,
+        song_id: profile.songId || "throttle",
+        updated_at: new Date().toISOString()
+      };
+      const rows = await sbFetch("rider_profiles?on_conflict=id", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify(payload)
+      });
+      return rows && rows[0] ? rows[0] : payload;
+    },
+    async fetchMyProfile() {
+      const user = this.getCurrentUser();
+      if (!user || !user.id) return null;
+      const rows = await sbFetch(`rider_profiles?id=eq.${encodeURIComponent(user.id)}&limit=1`, { method: "GET" });
+      return rows && rows[0] ? rows[0] : null;
     }
   };
 })();
