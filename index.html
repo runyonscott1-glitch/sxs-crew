@@ -1854,6 +1854,128 @@
       flex-shrink: 0;
     }
 
+    /* SXS of the Month Showcase */
+    .sxs-month-hero {
+      position: relative;
+      padding: 14px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(30,36,48,0.96), rgba(13,18,26,0.98));
+      border: 1px solid rgba(212, 168, 87, 0.52);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .sxs-month-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #f3c969;
+      background: rgba(212, 168, 87, 0.14);
+      border: 1px solid rgba(212, 168, 87, 0.4);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .sxs-month-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      color: #f8fafc;
+      letter-spacing: 0.3px;
+    }
+    .sxs-entry-card {
+      overflow: hidden;
+      margin-bottom: 11px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .sxs-entry-card.leader {
+      border-color: rgba(212, 168, 87, 0.65);
+      box-shadow: 0 0 16px rgba(212, 168, 87, 0.18);
+    }
+    .sxs-entry-media {
+      position: relative;
+      height: 170px;
+      background: #0b0f16;
+    }
+    .sxs-entry-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sxs-rank-badge {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(7,10,16,0.82);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #f8fafc;
+      backdrop-filter: blur(4px);
+    }
+    .sxs-rank-badge.gold {
+      background: linear-gradient(135deg, #d4a857, #9c6b19);
+      border-color: #f7d98b;
+      color: #0b0f16;
+    }
+    .sxs-mine-badge {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(29,120,255,0.88);
+      border: 1px solid rgba(147,197,253,0.7);
+      color: #fff;
+    }
+    .sxs-vote-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(212,168,87,0.45);
+      background: rgba(212,168,87,0.12);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sxs-vote-btn.voted {
+      background: linear-gradient(135deg, #d4a857, #b07d24);
+      border-color: #fde68a;
+      color: #0b0f16;
+    }
+    .sxs-photo-preview {
+      width: 100%;
+      height: 130px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.16);
+      margin-top: 6px;
+      display: block;
+    }
+    .sxs-gold-tag {
+      background: rgba(212,168,87,0.16);
+      border: 1px solid rgba(212,168,87,0.45);
+      color: #f3c969;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
     /* Small helpers */
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .row-gap { display: flex; align-items: center; gap: 8px; }
@@ -2005,9 +2127,11 @@
           { name: "Coos Bay Race Fuel & VP", dist: "6.5 mi", grade: "93 / 100 Oct", price: "$5.89", tags: ["High-Compression", "5-gal Cans"], note: "Great for built turbo rigs running paddle tires." }
         ],
         shops: [
-          { name: "Pacific Coast SXS & Paddle Co.", dist: "3.6 mi", phone: "(541) 555-0148", hours: "8a–6p Daily", tags: ["Belts & Axles", "Paddle Rentals"], note: "In-stock Polaris & Can-Am drive belts, sand whips, flag mounts." },
-          { name: "Dune Recovery & Mobile Weld", dist: "On-Call", phone: "(541) 555-0192", hours: "7a–10p", tags: ["Sand Recovery", "Mobile Tig"], note: "Winch-equipped 4x4 recovery rig for stuck or rolled SxS units." },
-          { name: "Rogue Valley Powersports Outpost", dist: "5.2 mi", phone: "(541) 555-0174", hours: "9a–5:30p", tags: ["Clutch Tuning", "Shocks"], note: "Quick turnaround on CV boots, tie rods, and beadlock repairs." }
+          { name: "Spinreel Dune Buggy & ATV Rentals", dist: "Spinreel Rd", phone: "(541) 759-3313", hours: "Daily 10a–4p", tags: ["ATV/UTV Rentals", "Guided Tours"], note: "67045 Spinreel Rd, North Bend, OR 97459 — Quads, 2- & 4-seat rentals and guided dune tours." },
+          { name: "Steve's ATV Rental", dist: "North Bend", phone: "(844) 278-3837", hours: "Call for seasonal hrs", tags: ["ATV/UTV Rentals", "Dune Buggy"], note: "68512 US-101, North Bend, OR 97459 — ATVs, UTVs, side-by-sides & dune buggies across the Oregon Dunes." },
+          { name: "Dune Bugs ATV Rentals", dist: "Sandy Way Rd", phone: "(541) 660-5300", hours: "Tue–Sun 10a–5p", tags: ["ATV Rentals", "Sandboards"], note: "68609 Sandy Way #A, North Bend, OR — 1- to 4-rider ATVs, kids' quads & safety gear (closed Mondays)." },
+          { name: "Highway 101 Motorsports", dist: "Coos Bay", phone: "(541) 266-7051", hours: "Tue–Sat 9:30a–5:30p", tags: ["Can-Am Dealer", "Parts & Service"], note: "536 S 2nd St, Coos Bay, OR 97420 — Exclusive Can-Am ATV & SxS dealer, parts, accessories & service. Closed Sun–Mon." },
+          { name: "North Bend Powersports", dist: "North Bend", phone: "(541) 756-3967", hours: "Call to confirm hrs", tags: ["Powersports Dealer", "Parts & Service"], note: "2105 Sheridan Ave, North Bend, OR 97459 — Powersports sales, parts & repairs (toll-free: 833-547-5985)." }
         ]
       },
       "North Bend / Coos Bay": {
@@ -2018,9 +2142,9 @@
         landmark: "Horsfall & Spinreel South Gateway",
         vhf: "CH 4 · 462.6375 MHz",
         stays: [
+          { name: "Ko-Kwel Casino Resort | Coos Bay", dist: "Hwy 101", phone: "(541) 756-8800", tags: ["Hotel & RV Park", "Full Hookup", "Big Rigs OK"], note: "3201 Tremont Ave, North Bend, OR 97459 (formerly The Mill Casino) — 200+ waterfront hotel rooms & 100+ bayside RV sites (30/50-amp, laundry, showers, shuttle). Reservations: 800-953-4800." },
           { name: "Bastendorff Beach County Park", dist: "6.8 mi", price: "$32–$48/nt", tags: ["Ocean Views", "RV & Tent"], note: "Popular coastal basecamp west of Coos Bay with spacious trailer sites." },
-          { name: "Bay Point Landing", dist: "5.4 mi", price: "$68–$165/nt", tags: ["Cabins & RV", "Full Hookup"], note: "Modern waterfront stay with easy Hwy 101 shot north to the dunes." },
-          { name: "North Bend Casino RV Park", dist: "1.9 mi", price: "$42–$62/nt", tags: ["Big Rigs OK", "Laundry"], note: "Quick staging between town supply runs and Horsfall Beach Rd." }
+          { name: "Bay Point Landing", dist: "5.4 mi", price: "$68–$165/nt", tags: ["Cabins & RV", "Full Hookup"], note: "Modern waterfront stay with easy Hwy 101 shot north to the dunes." }
         ],
         fuel: [
           { name: "North Bend Marine & Non-Ethanol", dist: "1.6 mi", grade: "92 Non-Eth", price: "$5.19", tags: ["Trailer Friendly", "Open 6a–9p"], note: "Wide pull-through lanes for trucks & toy haulers; tap-to-pay." },
@@ -2049,9 +2173,10 @@
           { name: "Reedsport Hwy 101 Non-Ethanol", dist: "4.6 mi", grade: "92 Clear", price: "$5.19", tags: ["24/7 Pumps", "Air & Wash"], note: "Easy big-rig turn-in right before crossing the Umpqua bridge." }
         ],
         shops: [
+          { name: "Ridin' Dirty Rentals", dist: "Winchester Bay", phone: "(541) 500-0744", hours: "Thu–Mon 9a–5p", tags: ["ATV/UTV Rentals", "Parts & Gear"], note: "75293 US-101, Winchester Bay, OR 97467 — Local ATV & UTV dune rentals plus parts & accessories (closed Tue–Wed)." },
           { name: "Steve's ATV Rental", dist: "North Bend · S", phone: "(844) 278-3837", hours: "Call for seasonal hrs", tags: ["ATV/UTV Rentals", "Oregon Dunes"], note: "68512 US-101, North Bend, OR 97459 — ATVs, UTVs, side-by-sides & dune buggy rentals covering Coos Bay to Florence." },
           { name: "Highway 101 Motorsports", dist: "Coos Bay · S", phone: "(541) 266-7051", hours: "Tue–Sat 9:30a–5:30p", tags: ["Can-Am Dealer", "Parts & Service"], note: "536 S 2nd St, Coos Bay, OR 97420 — Exclusive Can-Am ATV & SxS dealer, parts, accessories & service. Closed Sun–Mon." },
-          { name: "North Bend Powersports", dist: "North Bend · S", phone: "(541) 756-3967", hours: "Call to confirm hrs", tags: ["Parts & Service", "Sales"], note: "2105 Sheridan Ave, North Bend, OR 97459 — Powersports sales, parts & repairs (toll-free: 833-547-5985)." }
+          { name: "North Bend Powersports", dist: "North Bend · S", phone: "(541) 756-3967", hours: "Call to confirm hrs", tags: ["Powersports Dealer", "Parts & Service"], note: "2105 Sheridan Ave, North Bend, OR 97459 — Powersports sales, parts & repairs (toll-free: 833-547-5985)." }
         ]
       },
       "Florence": {
@@ -2072,7 +2197,8 @@
         ],
         shops: [
           { name: "Florence Motorsports", dist: "Florence", phone: "(541) 997-1157", hours: "Open 7 days", tags: ["Polaris · Yamaha · Can-Am", "Parts & Service"], note: "310 Hwy 101, Florence, OR 97439 — Full ATV/SxS dealer, riding gear, parts & repair. Hours: M–F 8:30a–5:30p, Sat 8a–5p, Sun 9a–3p." },
-          { name: "South Jetty Recovery Crew", dist: "On-Call", phone: "(541) 555-0342", hours: "7a–10p", tags: ["Sand Recovery", "Mobile Fab"], note: "Quick snatch pulls on soft climbs south of Siltcoos corridor." }
+          { name: "Torex ATV Rentals", dist: "South of Bridge", phone: "(541) 997-5363", hours: "Daily 9a–5p", tags: ["ATV/UTV Rentals", "Direct Dune Access"], note: "83960 US-101, Florence, OR — Located at Sand Dunes Frontier with direct dune access." },
+          { name: "Ocean Breeze ATV Rentals", dist: "Florence", phone: "(541) 991-4445", hours: "Daily 10a–5p", tags: ["ATV/UTV Rentals", "Sand Dunes"], note: "85188 Hwy 101, Florence, OR — Dune & beach rentals (alt line: 541-321-8484)." }
         ]
       },
       "Medford / Rogue Valley": {
@@ -2089,7 +2215,8 @@
           { name: "Hwy 62 Non-Ethanol Stop", dist: "3.4 mi", grade: "92 Non-Eth", price: "$4.89", tags: ["Trailer Friendly", "Fuel Cans"], note: "Top off non-ethanol gas before heading out Crater Lake Hwy." }
         ],
         shops: [
-          { name: "Water World Boat & Powersport", dist: "Medford", phone: "(541) 826-5535", hours: "Mon–Sat 9a–6p", tags: ["Boats & Powersports", "ATVs / UTVs / Parts"], note: "5731 Crater Lake Hwy, Medford, OR 97502 — Yamaha powersports, ATVs, UTVs, boats, trailers & certified service. Closed Sundays." }
+          { name: "Water World Boat & Powersport", dist: "Medford", phone: "(541) 826-5535", hours: "Mon–Sat 9a–6p", tags: ["Can-Am · Yamaha · Boats", "Parts & Service"], note: "5731 Crater Lake Hwy, Medford, OR 97502 — ATVs, UTVs, boats, trailers & certified service. Closed Sundays." },
+          { name: "Medford Power Sports Inc.", dist: "Medford", phone: "(541) 772-5550", hours: "Tue–Fri 10a–6p · Sat 9a–5p", tags: ["Polaris · Honda · Kawasaki", "Parts & Service"], note: "3735 Crater Lake Hwy, Medford, OR — CFMOTO, Honda, Kawasaki, Polaris & Suzuki dealer (closed Sun–Mon)." }
         ]
       },
       "Reedsport / Umpqua": {
@@ -2106,7 +2233,9 @@
           { name: "Reedsport Clear Gas & Diesel", dist: "1.8 mi", grade: "92 Non-Eth", price: "$5.19", tags: ["Trailer Lanes", "24/7"], note: "Best fuel price between Coos Bay and Florence." }
         ],
         shops: [
-          { name: "Lower Umpqua Powersports", dist: "2.1 mi", phone: "(541) 555-0277", hours: "9a–5:30p", tags: ["Belts", "Tie Rods"], note: "Friendly local shop with UTV parts and emergency plug kits." }
+          { name: "Ridin' Dirty Rentals", dist: "Winchester Bay", phone: "(541) 500-0744", hours: "Thu–Mon 9a–5p", tags: ["ATV/UTV Rentals", "Parts & Gear"], note: "75293 US-101, Winchester Bay, OR 97467 — Local ATV & UTV dune rentals plus parts & accessories (closed Tue–Wed)." },
+          { name: "Highway 101 Motorsports", dist: "Coos Bay · S", phone: "(541) 266-7051", hours: "Tue–Sat 9:30a–5:30p", tags: ["Can-Am Dealer", "Parts & Service"], note: "536 S 2nd St, Coos Bay, OR 97420 — Exclusive Can-Am ATV & SxS dealer, parts, accessories & service." },
+          { name: "Florence Motorsports", dist: "Florence · N", phone: "(541) 997-1157", hours: "Open 7 days", tags: ["Polaris · Yamaha · Can-Am", "Parts & Service"], note: "310 Hwy 101, Florence, OR 97439 — Full ATV/SxS dealer north up Hwy 101." }
         ]
       },
       "Sand Lake": {
@@ -2123,7 +2252,7 @@
           { name: "Tillamook Clear Stop", dist: "9.4 mi", grade: "92 Non-Eth", price: "$5.09", tags: ["Pull-Through", "24/7"], note: "Fill jerry cans before heading down Sand Lake Road." }
         ],
         shops: [
-          { name: "North Coast UTV Rescue", dist: "4.8 mi", phone: "(503) 555-0133", hours: "8a–7p", tags: ["Belts", "Towing"], note: "Quick belt swaps and winch pulls off East Bowl." }
+          { name: "Sandlake Tsunami ATV Rental", dist: "Cloverdale", phone: "(503) 965-6572", hours: "Call for appts", tags: ["ATV/UTV Rentals", "Helmets & Trailer"], note: "22955 Sandlake Rd, Cloverdale, OR — Quads, Polaris RZR & Yamaha YXZ rentals minutes from the dunes." }
         ]
       },
       "St. Anthony Dunes": {
@@ -2140,7 +2269,9 @@
           { name: "St. Anthony Clear 91 Pump", dist: "8.2 mi", grade: "91 Non-Eth", price: "$4.49", tags: ["Wide Lanes", "24/7"], note: "Top off cans before heading out to Egin Lakes." }
         ],
         shops: [
-          { name: "Idaho Dune SXS & Fab", dist: "7.5 mi", phone: "(208) 555-0154", hours: "8a–6p", tags: ["Paddles", "Welding"], note: "Full clutch, belt, and paddle tire inventory." }
+          { name: "Patriot Motorsport Adventures", dist: "Red Rd", phone: "(208) 457-7263", hours: "Daily 9a–5p", tags: ["Can-Am SxS Rentals", "ATV Rentals"], note: "867 Red Rd, St. Anthony, ID — Can-Am side-by-side & ATV dune rentals; helmets, goggles & maps included." },
+          { name: "PMS Dune Rentals", dist: "E 500 Rd N", phone: "(208) 390-3223", hours: "Mon–Sat 9a–5p", tags: ["Polaris RZR Rentals", "On-Site Dunes"], note: "1639 E 500 Rd N, St. Anthony, ID 83445 — On-site Polaris RZR & ATV rentals right at the dunes (closed Sun)." },
+          { name: "St. Anthony Sand Dune Rentals LLC", dist: "E 500 Rd N", phone: "(208) 624-4935", hours: "Mon–Sat 10a–7p", tags: ["ATV/UTV Rentals", "Egin Lakes"], note: "1717 E 500 Rd N, St. Anthony, ID — Rentals near Egin Lakes (closed Sundays)." }
         ]
       },
       "Glamis": {
@@ -2158,7 +2289,7 @@
           { name: "Brawley Clear 91 Depot", dist: "21 mi", grade: "91 Clear", price: "$5.69", tags: ["Race Gas", "Big Rig Lanes"], note: "VP 110 and non-ethanol 91 available." }
         ],
         shops: [
-          { name: "Glamis Desert Wrench", dist: "Vendor Row", phone: "(760) 555-0166", hours: "7a–9p Wknd", tags: ["Axles", "Welding"], note: "Full mobile fab trailer parked near Gecko Pad 1 on weekends." }
+          { name: "Glamis Dunes Rentals", dist: "Vendor Row", phone: "(760) 573-6825", hours: "Sun–Thu 9a–5p · F–S 9a–7p", tags: ["Can-Am SxS Rentals", "Helmets & Flag"], note: "5775 E Hwy 78, Brawley, CA 92227 — 2- & 4-seat Can-Am rentals right on Vendor Row next to Glamis Beach Store." }
         ]
       },
       "Moab": {
@@ -2175,7 +2306,9 @@
           { name: "Main St. Non-Ethanol 91", dist: "2.3 mi", grade: "91 Non-Eth", price: "$4.69", tags: ["Trailer Lane", "24/7"], note: "Easy turn-around on south side of town." }
         ],
         shops: [
-          { name: "Red Rock UTV Fab & Rent", dist: "2.7 mi", phone: "(435) 555-0188", hours: "7:30a–6p", tags: ["Drivetrain", "Rock Armor"], note: "Fast tie-rod and axle swaps for slickrock damage." }
+          { name: "Moab Tour Company", dist: "N Main St", phone: "(435) 259-4080", hours: "Daily 9a–5p", tags: ["UTV/ATV Rentals", "Multi-Brand"], note: "427 N Main St, Moab, UT 84532 — Unguided Polaris, Can-Am, Kawasaki & Honda rentals." },
+          { name: "Moab Side X Side Adventures", dist: "S Main St", phone: "(435) 210-4153", hours: "Daily 8:30a–6p", tags: ["UTV Rentals", "Repair Shop"], note: "854 S Main St, Moab, UT 84532 — Street-legal Kawasaki & Polaris UTV rentals & repairs." },
+          { name: "Epic 4X4 Adventures", dist: "S Main St", phone: "(435) 260-2206", hours: "Mon–Sat · Closed Sun", tags: ["Polaris RZR Rentals", "Delivery OK"], note: "1041 S Main St, Moab, UT 84532 — Self-guided 2- & 4-seat Polaris RZR rentals with GPS trail routes." }
         ]
       }
     };
@@ -2408,6 +2541,47 @@
           comments: []
         }
       ],
+      sxsEntries: [
+        {
+          id: "sxs-1",
+          rig: "2024 Polaris RZR Pro R",
+          owner: "Chris D.",
+          area: "Oregon Dunes",
+          terrain: "Sand",
+          mods: "32\" paddles, lighted twin whips, custom cage & PCI radio.",
+          imgKey: "hero",
+          photoUrl: "",
+          votes: 18,
+          voted: false,
+          isMine: false
+        },
+        {
+          id: "sxs-2",
+          rig: "2023 Can-Am Maverick X3 XRS",
+          owner: "Jake M.",
+          area: "Winchester Bay",
+          terrain: "Sand",
+          mods: "Clutch kit, beadlocks, shock re-valve, winch & VHF CH 4.",
+          imgKey: "sand",
+          photoUrl: "",
+          votes: 14,
+          voted: false,
+          isMine: false
+        },
+        {
+          id: "sxs-3",
+          rig: "2025 Polaris RZR XP 4",
+          owner: "Elena T.",
+          area: "Florence",
+          terrain: "Both",
+          mods: "Trail bumper, rock sliders, spare belt carrier & light bar.",
+          imgKey: "dirt",
+          photoUrl: "",
+          votes: 11,
+          voted: false,
+          isMine: false
+        }
+      ],
       previewInterests: {}
     };
 
@@ -2433,6 +2607,9 @@
           ...structuredClone(DEFAULT_STATE),
           ...parsed,
           parts: mergedParts,
+          sxsEntries: Array.isArray(parsed.sxsEntries) && parsed.sxsEntries.length
+            ? parsed.sxsEntries
+            : structuredClone(DEFAULT_STATE.sxsEntries),
           profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
           mayday: {
             ...DEFAULT_STATE.mayday,
@@ -3487,6 +3664,7 @@
         riders: "Looking for Riders",
         profile: "Rider Profile",
         parts: "Parts Wanted",
+        sxsMonth: "SXS of the Month",
         feed: "Community Feed",
         stay: "Where to Stay",
         fuel: "Non-Ethanol Gas",
@@ -3670,13 +3848,13 @@
               ${ICONS.chevRight}
             </span>
           </button>
-          <button class="metal-row" data-preview="sxsMonth" type="button">
+          <button class="metal-row" id="rowSxsMonthBtn" type="button">
             <span class="metal-row-left">
               <span class="metal-row-icon">${ICONS.trophy}</span>
               <span class="metal-row-label">Enter My SXS for the Month</span>
             </span>
             <span class="metal-row-right">
-              <span class="preview-tag">Preview</span>
+              <span class="${state.sxsEntries.some(e => e.isMine) ? 'live-tag' : 'sxs-gold-tag'}">${state.sxsEntries.some(e => e.isMine) ? '&#10003; Entered' : `${state.sxsEntries.length} rigs`}</span>
               ${ICONS.chevRight}
             </span>
           </button>
@@ -4314,6 +4492,20 @@
           </span>
         </button>
 
+        <button class="metal-row mb-2" id="btnProfileSxsMonth" type="button" style="width:100%;border-color:rgba(212,168,87,0.45);">
+          <span class="metal-row-left">
+            <span class="metal-row-icon" style="color:#f3c969;border-color:rgba(212,168,87,0.45);">${ICONS.trophy}</span>
+            <span>
+              <div class="metal-row-label">Enter My SXS for SXS of the Month</div>
+              <div class="muted" style="font-style:normal;font-weight:600;">${state.sxsEntries.some(e => e.isMine) ? 'Your build is entered — view &amp; manage' : `Showcase your ${esc(p.machine || 'rig')} &amp; vote`}</div>
+            </span>
+          </span>
+          <span class="metal-row-right">
+            <span class="${state.sxsEntries.some(e => e.isMine) ? 'live-tag' : 'sxs-gold-tag'}">${state.sxsEntries.some(e => e.isMine) ? 'Entered' : 'Enter'}</span>
+            ${ICONS.chevRight}
+          </span>
+        </button>
+
         <button class="btn-primary mb-2" id="btnSaveProfile" type="button">Save Profile</button>
         <div class="small muted" style="text-align:center;margin-bottom:6px;">
           Email, phone &amp; emergency contacts are private &amp; never shared with other riders.
@@ -4401,6 +4593,224 @@
       `;
     }
 
+    // SCREEN: SXS OF THE MONTH SHOWCASE
+    function renderSxsMonth() {
+      const monthLabel = new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      const sorted = [...state.sxsEntries].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+      const myEntry = state.sxsEntries.find(e => e.isMine);
+      return `
+        <div class="sxs-month-hero">
+          <div class="sxs-month-eyebrow">&#127942; ${esc(monthLabel)} Contest</div>
+          <div class="sxs-month-title">SXS of the Month</div>
+          <div class="small muted" style="margin:4px 0 11px;">
+            Show off your build, rep your riding area &amp; vote for your favorite crew rig. Free bragging rights &amp; Home banner spotlight!
+          </div>
+          <button class="btn-primary" id="btnOpenSxsEntry" type="button">${myEntry ? 'Edit My SXS Entry' : '+ Enter My SXS'}</button>
+          ${myEntry ? `<div class="small" style="color:#86efac;text-align:center;margin-top:7px;">&#10003; Your rig <strong>${esc(myEntry.rig)}</strong> is entered!</div>` : ''}
+        </div>
+
+        <div class="row-between mb-2">
+          <div class="small muted"><strong>${sorted.length}</strong> ${sorted.length === 1 ? 'rig' : 'rigs'} entered &middot; Ranked by crew votes</div>
+          <span class="sxs-gold-tag">Free Entry</span>
+        </div>
+
+        ${sorted.map((entry, i) => {
+          const imgSrc = entry.photoUrl || ASSETS[entry.imgKey] || ASSETS.hero;
+          return `
+            <div class="metal-card sxs-entry-card ${i === 0 ? 'leader' : ''}">
+              <div class="sxs-entry-media">
+                <img src="${imgSrc}" alt="${esc(entry.rig)}" />
+                <span class="sxs-rank-badge ${i === 0 ? 'gold' : ''}">${i === 0 ? '&#127942; #1 Leader' : `#${i + 1}`}</span>
+                ${entry.isMine ? `<span class="sxs-mine-badge">Your Rig</span>` : ''}
+              </div>
+              <div style="padding:10px 12px;">
+                <div class="row-between" style="align-items:flex-start;">
+                  <div style="min-width:0;">
+                    <div class="card-title" style="font-size:15px;">${esc(entry.rig)}</div>
+                    <div class="card-meta">${esc(entry.owner)} &middot; ${esc(entry.area)}</div>
+                  </div>
+                  <span class="tag blue" style="flex-shrink:0;">${esc(entry.terrain)}</span>
+                </div>
+                <div class="small" style="color:#cbd5e1;margin:7px 0 9px;">${esc(entry.mods || 'Built to ride!')}</div>
+                <div class="row-between">
+                  <button class="sxs-vote-btn ${entry.voted ? 'voted' : ''}" data-sxs-vote="${esc(entry.id)}" type="button">
+                    ${entry.voted ? '&#9733; Voted' : '&#9734; Vote'} &middot; ${entry.votes || 0}
+                  </button>
+                  ${entry.isMine ? `<button class="demo-pill" data-sxs-edit="1" type="button">Edit / Remove</button>` : `<span class="muted" style="font-size:11px;">${i === 0 ? 'Top Build' : 'Crew Entry'}</span>`}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+
+        <div class="small muted" style="text-align:center;margin:8px 0 4px;">
+          Entries save on this device in Demo Mode. Free to enter — no fees or purchases required.
+        </div>
+      `;
+    }
+
+    function compressSxsPhoto(file, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 720;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", 0.78));
+        };
+        img.onerror = () => cb(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openSxsEntryModal() {
+      const existing = state.sxsEntries.find(e => e.isMine);
+      let tempPhotoUrl = existing ? (existing.photoUrl || "") : "";
+      let tempImgKey = existing ? (existing.imgKey || "hero") : "hero";
+      let tempTerrain = existing ? (existing.terrain || "Sand") : (state.profile.sand && state.profile.dirt ? "Both" : state.profile.dirt ? "Dirt" : "Sand");
+      const previewSrc = tempPhotoUrl || ASSETS[tempImgKey] || ASSETS.hero;
+
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title">${existing ? 'Edit My SXS Entry' : 'Enter SXS of the Month'}</div>
+          <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+        </div>
+        <div class="field">
+          <label>Rig Photo (upload yours or pick a background)</label>
+          <input class="input" id="sxsPhotoInput" type="file" accept="image/*" style="font-size:12px;" />
+          <img id="sxsPhotoPrev" class="sxs-photo-preview" src="${previewSrc}" alt="Rig preview" />
+          <div class="chip-row" style="margin-top:6px;margin-bottom:0;">
+            ${["hero", "sand", "dirt", "groupRide"].map((k, idx) => `<button class="chip ${!tempPhotoUrl && tempImgKey === k ? 'active' : ''}" data-sxs-bg="${k}" type="button">Shot ${idx + 1}</button>`).join("")}
+          </div>
+        </div>
+        <div class="field">
+          <label>Year / Make / Model *</label>
+          <input class="input" id="sxsRigInput" maxlength="70" placeholder="e.g. 2024 Polaris RZR Pro R" value="${esc(existing ? existing.rig : (state.profile.machine || ''))}" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Owner Name *</label>
+            <input class="input" id="sxsOwnerInput" maxlength="40" placeholder="Your name" value="${esc(existing ? existing.owner : (state.profile.name || 'Rider'))}" />
+          </div>
+          <div class="field">
+            <label>Riding Area</label>
+            <select class="select" id="sxsAreaInput">
+              ${Object.keys(AREAS).map(a => `<option ${a === (existing ? existing.area : state.selectedArea) ? 'selected' : ''}>${esc(a)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Terrain</label>
+          <div class="chip-row" style="margin-bottom:0;">
+            ${["Sand", "Dirt", "Both"].map(t => `<button class="chip ${tempTerrain === t ? 'active' : ''}" data-sxs-terr="${t}" type="button">${t}</button>`).join("")}
+          </div>
+        </div>
+        <div class="field">
+          <label>Build Mods &amp; Highlights</label>
+          <textarea class="textarea" id="sxsModsInput" maxlength="200" placeholder="Tires, suspension, cage, lights, audio...">${esc(existing ? (existing.mods || '') : '')}</textarea>
+        </div>
+        <div class="small" id="sxsEntryErr" style="color:#fca5a5;margin-bottom:6px;"></div>
+        <button class="btn-primary mb-2" id="sxsSubmitBtn" type="button">${existing ? 'Save Changes' : 'Submit Entry (Free)'}</button>
+        ${existing ? `<button class="btn-secondary" id="sxsRemoveBtn" type="button">Remove My Entry</button>` : ''}
+      `);
+
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("sxsPhotoInput").onchange = (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        compressSxsPhoto(file, (dataUrl) => {
+          tempPhotoUrl = dataUrl;
+          document.getElementById("sxsPhotoPrev").src = dataUrl;
+          document.querySelectorAll("[data-sxs-bg]").forEach(b => b.classList.remove("active"));
+        });
+      };
+      document.querySelectorAll("[data-sxs-bg]").forEach(b => {
+        b.onclick = () => {
+          tempPhotoUrl = "";
+          tempImgKey = b.dataset.sxsBg;
+          document.getElementById("sxsPhotoPrev").src = ASSETS[tempImgKey] || ASSETS.hero;
+          document.querySelectorAll("[data-sxs-bg]").forEach(x => x.classList.toggle("active", x === b));
+        };
+      });
+      document.querySelectorAll("[data-sxs-terr]").forEach(b => {
+        b.onclick = () => {
+          tempTerrain = b.dataset.sxsTerr;
+          document.querySelectorAll("[data-sxs-terr]").forEach(x => x.classList.toggle("active", x === b));
+        };
+      });
+      document.getElementById("sxsSubmitBtn").onclick = () => {
+        const rig = document.getElementById("sxsRigInput").value.trim();
+        const owner = document.getElementById("sxsOwnerInput").value.trim() || "Rider";
+        const area = document.getElementById("sxsAreaInput").value;
+        const mods = document.getElementById("sxsModsInput").value.trim();
+        if (!rig) {
+          document.getElementById("sxsEntryErr").textContent = "Please enter your SXS year, make, or model.";
+          document.getElementById("sxsRigInput").focus();
+          return;
+        }
+        if (existing) {
+          existing.rig = rig;
+          existing.owner = owner;
+          existing.area = area;
+          existing.terrain = tempTerrain;
+          existing.mods = mods;
+          existing.photoUrl = tempPhotoUrl;
+          existing.imgKey = tempImgKey;
+        } else {
+          state.sxsEntries.unshift({
+            id: "sxs-" + Date.now(),
+            rig,
+            owner,
+            area,
+            terrain: tempTerrain,
+            mods,
+            imgKey: tempImgKey,
+            photoUrl: tempPhotoUrl,
+            votes: 1,
+            voted: true,
+            isMine: true
+          });
+        }
+        saveState();
+        closeModal();
+        render();
+        showToast(existing ? "SXS entry updated!" : `${rig} entered for SXS of the Month!`);
+      };
+      const remBtn = document.getElementById("sxsRemoveBtn");
+      if (remBtn) {
+        remBtn.onclick = () => {
+          state.sxsEntries = state.sxsEntries.filter(e => !e.isMine);
+          saveState();
+          closeModal();
+          render();
+          showToast("Entry removed");
+        };
+      }
+    }
+
+    function bindSxsMonth() {
+      document.getElementById("btnOpenSxsEntry").onclick = () => openSxsEntryModal();
+      document.querySelectorAll("[data-sxs-vote]").forEach(btn => {
+        btn.onclick = () => {
+          const item = state.sxsEntries.find(e => e.id === btn.dataset.sxsVote);
+          if (!item) return;
+          item.voted = !item.voted;
+          item.votes = Math.max(0, (item.votes || 0) + (item.voted ? 1 : -1));
+          saveState();
+          render();
+          showToast(item.voted ? `Voted for ${item.rig}!` : "Vote removed");
+        };
+      });
+      document.querySelectorAll("[data-sxs-edit]").forEach(btn => {
+        btn.onclick = () => openSxsEntryModal();
+      });
+    }
+
     // SCREEN: COMMUNITY FEED
     function renderFeed() {
       return `
@@ -4445,7 +4855,7 @@
         ? `Campgrounds, RV parks &amp; cabins near <strong>${esc(state.selectedArea)}</strong>.`
         : type === "fuel"
         ? `Non-ethanol &amp; race fuel stops with trailer access near <strong>${esc(state.selectedArea)}</strong>.`
-        : `Repair shops, paddle rentals &amp; recovery near <strong>${esc(state.selectedArea)}</strong>.`;
+        : `ATV/SxS rentals, powersports dealers &amp; repair shops near <strong>${esc(state.selectedArea)}</strong>.`;
 
       return `
         <div class="metal-card" style="padding:10px 12px;margin-bottom:10px;">
@@ -4486,6 +4896,7 @@
         case "riders": body.innerHTML = renderRiders(); bindRiders(); break;
         case "profile": body.innerHTML = renderProfile(); bindProfile(); break;
         case "parts": body.innerHTML = renderParts(); bindParts(); break;
+        case "sxsMonth": body.innerHTML = renderSxsMonth(); bindSxsMonth(); break;
         case "feed": body.innerHTML = renderFeed(); bindFeed(); break;
         case "stay": body.innerHTML = renderService("stay"); bindService(); break;
         case "fuel": body.innerHTML = renderService("fuel"); bindService(); break;
@@ -4501,6 +4912,7 @@
       document.getElementById("homeRidersBtn").onclick = () => go("riders");
       document.getElementById("homeQuickFeed").onclick = () => go("feed");
       document.getElementById("rowPartsBtn").onclick = () => go("parts");
+      document.getElementById("rowSxsMonthBtn").onclick = () => go("sxsMonth");
       document.getElementById("homeAreaSelect").onchange = (e) => {
         state.selectedArea = e.target.value;
         saveState();
@@ -4922,6 +5334,7 @@
       document.getElementById("toggleDirt").onclick = () => { state.profile.dirt = !state.profile.dirt; saveState(); render(); };
       document.getElementById("toggleBuddy").onclick = () => { state.profile.lookingBuddy = !state.profile.lookingBuddy; saveState(); render(); };
       document.getElementById("toggleShareLoc").onclick = () => { state.profile.shareLocation = !state.profile.shareLocation; saveState(); render(); };
+      document.getElementById("btnProfileSxsMonth").onclick = () => go("sxsMonth");
       document.getElementById("btnSaveProfile").onclick = async () => {
         saveState();
         if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
