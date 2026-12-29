@@ -1,0 +1,140 @@
+rules_version = '2';
+
+// SXS CREW — Privacy-First Cloud Firestore Security Rules
+// Protects users' private data (email, emergency contacts, phone numbers, unshared GPS)
+// and guarantees location sharing is strictly optional.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidPublicProfile(data) {
+      // Strictly disallow private fields from ever being written to public rider_profiles!
+      return !data.keys().hasAny(['email', 'phone', 'emergencyContactName', 'emergencyContactPhone', 'privateNotes'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.role in ['Driver', 'Passenger']
+        && data.shareLocation is bool
+        // If shareLocation is false, exact/approx GPS coordinates must NOT be present!
+        && (data.shareLocation == true || !data.keys().hasAny(['approxLat', 'approxLng']));
+    }
+
+    // 1. PUBLIC/CREW RIDER PROFILES — Zero private info; location only when opted in
+    match /rider_profiles/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(uid) && isValidPublicProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // 2. STRICTLY PRIVATE USER DATA — Email, emergency contacts, safety gear, private GPS
+    match /users_private/{uid} {
+      allow read, create, update, delete: if isOwner(uid);
+    }
+
+    // 3. GROUP RIDES — Discoverable; only signed-in users create; only host edits/deletes
+    match /group_rides/{rideId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.terrain in ['Sand', 'Dirt'];
+      allow update: if isSignedIn()
+        && (
+          // Host can edit ride details (hostUid is immutable)
+          (resource.data.hostUid == request.auth.uid && request.resource.data.hostUid == resource.data.hostUid)
+          // Or crew joining/updating seat counts ONLY
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openSeats', 'rigsGoing', 'updatedAt'])
+        );
+      allow delete: if isSignedIn() && resource.data.hostUid == request.auth.uid;
+    }
+
+    // 4. RIDE SEAT REQUESTS — Private strictly between requester and ride host
+    match /ride_requests/{requestId} {
+      allow read: if isSignedIn()
+        && (resource.data.requesterUid == request.auth.uid || resource.data.hostUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.kind in ['seat', 'rig'];
+      allow update: if isSignedIn()
+        && (
+          resource.data.hostUid == request.auth.uid
+          || (resource.data.requesterUid == request.auth.uid && request.resource.data.status == 'cancelled')
+        )
+        && request.resource.data.requesterUid == resource.data.requesterUid
+        && request.resource.data.hostUid == resource.data.hostUid;
+      allow delete: if isSignedIn()
+        && (resource.data.requesterUid == request.auth.uid || resource.data.hostUid == request.auth.uid);
+    }
+
+    // 5. MAYDAY ALERTS — Optional GPS sharing; signed-in crew can read & acknowledge
+    match /mayday_alerts/{alertId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.locationShared is bool
+        && (request.resource.data.locationShared == true || (request.resource.data.lat == null && request.resource.data.lng == null));
+      allow update: if isSignedIn()
+        && (
+          resource.data.uid == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      match /pings/{pingId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.locationShared is bool;
+      }
+
+      match /acks/{ackId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.responderUid == request.auth.uid;
+      }
+    }
+
+    // 6. PARTS WANTED — Readable; owner controls edits/deletes; signed-in users can add leads
+    match /parts_wanted/{partId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120;
+      allow update: if isSignedIn()
+        && (
+          resource.data.ownerUid == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leads', 'myLead', 'updatedAt'])
+        );
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // 7. COMMUNITY FEED — Readable; owner controls edits/deletes; signed-in users can like
+    match /community_posts/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.caption is string
+        && request.resource.data.caption.size() <= 500;
+      allow update: if isSignedIn()
+        && (
+          resource.data.authorUid == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt'])
+        );
+      allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -153,19 +153,31 @@
     }
 
     @media (max-width: 480px) {
-      .stage { padding: 0; gap: 0; justify-content: flex-start; }
+      .stage {
+        padding: 0;
+        gap: 0;
+        justify-content: flex-start;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
       .demo-toolbar {
         max-width: 100%;
         border-radius: 0;
         border-left: 0;
         border-right: 0;
         border-top: 0;
-        padding: 8px 10px;
+        padding: 6px 8px;
+        gap: 5px;
+        flex-shrink: 0;
       }
+      .demo-pill { padding: 4px 7px; font-size: 12px; }
       .phone-frame {
         max-width: 100%;
-        height: calc(100vh - 46px);
-        min-height: 640px;
+        flex: 1;
+        height: auto;
+        min-height: 0;
         border-radius: 0;
         padding: 0;
         box-shadow: none;
@@ -1528,9 +1540,10 @@
     <!-- Compact Interactive Demo Toolbar -->
     <div class="demo-toolbar" aria-label="Prototype Controls">
       <div class="demo-toolbar-group">
-        <strong style="color:#fff;">Demo:</strong>
-        <button class="demo-pill" id="btnReplayLaunch" type="button">Replay Intro</button>
+        <strong style="color:#fff;">Mode:</strong>
+        <button class="demo-pill" id="btnReplayLaunch" type="button">Intro</button>
         <button class="demo-pill active-red" id="btnJumpMayday" type="button">Mayday</button>
+        <button class="demo-pill active-cobalt" id="btnOpenFirebase" type="button">Firebase</button>
       </div>
       <div class="demo-toolbar-group" id="toolbarSignalGroup">
         <span style="color:#9aa6b6;">Signal:</span>
@@ -1593,6 +1606,8 @@
     </div>
   </div>
 
+  <script src="./backend/firebase-config.js"></script>
+  <script src="./backend/firebase-service.js"></script>
   <script src="./backend/mayday-live-sync.js"></script>
   <script>
     // Embedded photorealistic assets
@@ -1809,6 +1824,7 @@
         note: "",
         timestamp: null,
         retryIn: 15,
+        shareGpsWithCrew: false,
         gps: {
           source: "area", // area | live | acquiring
           lat: 43.6584,
@@ -2233,25 +2249,43 @@
       return `sms:?&body=${encodeURIComponent(body)}`;
     }
 
+    let fbActiveAlertId = null;
+
+    function isFirebaseMode() {
+      return !!(window.SXS_FIREBASE && typeof window.SXS_FIREBASE.isConfigured === "function" && window.SXS_FIREBASE.isConfigured());
+    }
+
     function recordGpsPing(coordsObj) {
       if (!state.mayday.pings) state.mayday.pings = [];
+      const shareLoc = !!state.mayday.shareGpsWithCrew;
       const delivered = state.signal !== "none";
-      state.mayday.pings.unshift({
+      const ping = {
         num: state.mayday.pings.length + 1,
-        lat: coordsObj.lat,
-        lng: coordsObj.lng,
-        accM: coordsObj.accM,
-        source: coordsObj.source,
+        lat: shareLoc ? coordsObj.lat : null,
+        lng: shareLoc ? coordsObj.lng : null,
+        accM: shareLoc ? coordsObj.accM : null,
+        source: shareLoc ? coordsObj.source : "private",
+        locationShared: shareLoc,
         time: nowTimeStr(),
         delivered
-      });
+      };
+      state.mayday.pings.unshift(ping);
       if (state.mayday.pings.length > 12) state.mayday.pings.length = 12;
-      if (window.SXS_MAYDAY_BACKEND && typeof window.SXS_MAYDAY_BACKEND.sendPing === "function" && delivered) {
-        window.SXS_MAYDAY_BACKEND.sendPing(state.mayday.pings[0], state.mayday, state.profile, state.selectedArea)
+
+      if (isFirebaseMode() && delivered && window.SXS_FIREBASE.getCurrentUser()) {
+        window.SXS_FIREBASE.sendMaydayPing(fbActiveAlertId, ping, state.mayday, state.profile, state.selectedArea, shareLoc)
           .then((id) => {
-            if (id) { liveLastError = ""; startLivePolling(); }
+            if (id) { fbActiveAlertId = id; liveLastError = ""; }
           })
-          .catch((err) => { liveLastError = err.message || "Sync failed"; });
+          .catch((err) => { liveLastError = err.message || "Firebase sync failed"; });
+      } else if (window.SXS_MAYDAY_BACKEND && typeof window.SXS_MAYDAY_BACKEND.sendPing === "function" && window.SXS_MAYDAY_BACKEND.isConfigured() && delivered) {
+        if (shareLoc) {
+          window.SXS_MAYDAY_BACKEND.sendPing(ping, state.mayday, state.profile, state.selectedArea)
+            .then((id) => {
+              if (id) { liveLastError = ""; startLivePolling(); }
+            })
+            .catch((err) => { liveLastError = err.message || "Sync failed"; });
+        }
       }
     }
 
@@ -2416,7 +2450,7 @@
             <div class="ping-log">
               ${state.mayday.pings.slice(0, 3).map(p => `
                 <div class="ping-log-row">
-                  <span class="mono">#${p.num} &middot; ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</span>
+                  <span class="mono">${p.lat !== null && typeof p.lat === 'number' ? `#${p.num} &middot; ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : `#${p.num} &middot; Location hidden (private)`}</span>
                   <span style="color:${p.delivered ? '#86efac' : '#fde68a'};font-weight:700;">${p.delivered ? 'Sent' : 'Queued'} ${esc(p.time)}</span>
                 </div>
               `).join("")}
@@ -2426,22 +2460,27 @@
       `;
     }
 
-    // Trigger Mayday alert (captures & pings live GPS location!)
+    // Trigger Mayday alert (captures live GPS ONLY when rider opted in!)
     function fireMayday() {
       state.mayday.timestamp = nowTimeStr();
       state.mayday.messages = [];
       state.mayday.pings = [];
+      const shareLoc = !!state.mayday.shareGpsWithCrew;
       if (state.signal === "none") {
         state.mayday.status = "queued";
         state.mayday.retryIn = 15;
         ensureRetryTimer();
-        showToast("No signal — Mayday & GPS saved offline");
+        showToast(shareLoc ? "No signal — Mayday & GPS saved offline" : "No signal — Mayday saved offline (no GPS)");
       } else {
         state.mayday.status = "submitted";
-        showToast("Mayday submitted — pinging your live GPS!");
+        showToast(shareLoc ? "Mayday submitted — sharing your GPS pin!" : "Mayday submitted (location NOT shared)");
       }
-      pingLocation({ record: true, silent: true });
-      startLiveTracking();
+      if (shareLoc) {
+        pingLocation({ record: true, silent: true });
+        startLiveTracking();
+      } else {
+        recordGpsPing({ lat: null, lng: null, accM: null, source: "private" });
+      }
       saveState();
       render();
     }
@@ -2461,8 +2500,18 @@
     let liveSyncTimer = null;
     let liveLastError = "";
 
-    function isLiveSync() {
+    function isSupabaseMode() {
       return !!(window.SXS_MAYDAY_BACKEND && typeof window.SXS_MAYDAY_BACKEND.isConfigured === "function" && window.SXS_MAYDAY_BACKEND.isConfigured());
+    }
+
+    function isLiveSync() {
+      return isFirebaseMode() || isSupabaseMode();
+    }
+
+    function getActiveUser() {
+      if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser) return window.SXS_FIREBASE.getCurrentUser();
+      if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.getCurrentUser) return window.SXS_MAYDAY_BACKEND.getCurrentUser();
+      return null;
     }
 
     function haversineMi(lat1, lng1, lat2, lng2) {
@@ -2478,10 +2527,209 @@
       const live = isLiveSync();
       const sigGrp = document.getElementById("toolbarSignalGroup");
       if (sigGrp) sigGrp.style.display = live ? "none" : "flex";
+      const fbBtn = document.getElementById("btnOpenFirebase");
+      if (fbBtn) {
+        if (isFirebaseMode()) {
+          fbBtn.textContent = "Firebase Live";
+          fbBtn.className = "demo-pill active-cobalt";
+          fbBtn.style.borderColor = "#4ade80";
+          fbBtn.style.color = "#86efac";
+          fbBtn.style.background = "rgba(22,163,74,0.2)";
+        } else if (isSupabaseMode()) {
+          fbBtn.textContent = "Live Sync";
+          fbBtn.className = "demo-pill active-cobalt";
+        } else {
+          fbBtn.textContent = "Firebase";
+          fbBtn.className = "demo-pill active-cobalt";
+          fbBtn.style = "";
+        }
+      }
+    }
+
+    let fbSubsStarted = false;
+    async function startFirebaseSubscriptions() {
+      if (!isFirebaseMode() || fbSubsStarted) return;
+      fbSubsStarted = true;
+      try {
+        await window.SXS_FIREBASE.init();
+        window.SXS_FIREBASE.onAuthChange(async (user) => {
+          if (user) {
+            try {
+              const { publicProfile, privateProfile } = await window.SXS_FIREBASE.fetchMyProfiles();
+              if (publicProfile) {
+                state.profile = {
+                  ...state.profile,
+                  name: publicProfile.name || state.profile.name,
+                  city: publicProfile.city || state.profile.city,
+                  state: publicProfile.state || state.profile.state,
+                  stateFull: publicProfile.stateFull || state.profile.stateFull,
+                  homeArea: publicProfile.homeArea || state.profile.homeArea,
+                  role: publicProfile.role || state.profile.role,
+                  machine: publicProfile.machine || state.profile.machine,
+                  sand: typeof publicProfile.sand === "boolean" ? publicProfile.sand : state.profile.sand,
+                  dirt: typeof publicProfile.dirt === "boolean" ? publicProfile.dirt : state.profile.dirt,
+                  lookingBuddy: typeof publicProfile.lookingBuddy === "boolean" ? publicProfile.lookingBuddy : state.profile.lookingBuddy,
+                  shareLocation: !!publicProfile.shareLocation,
+                  songId: publicProfile.songId || state.profile.songId
+                };
+              }
+              if (privateProfile) {
+                state.mayday.safetyGear = {
+                  ...state.mayday.safetyGear,
+                  contactName: privateProfile.emergencyContactName ?? state.mayday.safetyGear.contactName,
+                  contactPhone: privateProfile.emergencyContactPhone ?? state.mayday.safetyGear.contactPhone,
+                  vhfChannel: privateProfile.vhfChannel || state.mayday.safetyGear.vhfChannel,
+                  items: Array.isArray(privateProfile.safetyGearItems) ? privateProfile.safetyGearItems : state.mayday.safetyGear.items
+                };
+              }
+              saveState();
+            } catch {}
+            window.SXS_FIREBASE.subscribeCrewRiders((riders) => {
+              if (riders && riders.length) {
+                const locals = state.riders.filter(x => !x._cloud);
+                state.riders = [...riders, ...locals];
+                if (state.screen === "riders" || state.screen === "home") render();
+              }
+            });
+            window.SXS_FIREBASE.subscribeActiveMaydays((alerts) => {
+              liveAlerts = alerts || [];
+              if (state.screen === "mayday" || state.screen === "home") render();
+            });
+          }
+          render();
+        });
+
+        await window.SXS_FIREBASE.subscribeGroupRides((rides) => {
+          if (rides && rides.length) {
+            const locals = state.rides.filter(x => !x._cloud && !isUuid(x.id));
+            state.rides = [...rides.map(r => ({
+              ...r,
+              requestStatus: (state.rides.find(x => x.id === r.id) || {}).requestStatus || "none"
+            })), ...locals];
+            if (["rides", "rideDetail", "home"].includes(state.screen)) render();
+          }
+        });
+
+        await window.SXS_FIREBASE.subscribeParts((parts) => {
+          if (parts && parts.length) {
+            const locals = state.parts.filter(x => !x._cloud);
+            state.parts = [...parts, ...locals];
+            if (["parts", "home"].includes(state.screen)) render();
+          }
+        });
+
+        await window.SXS_FIREBASE.subscribePosts((posts) => {
+          if (posts && posts.length) {
+            const locals = state.feed.filter(x => !x._cloud);
+            state.feed = [...posts.map(p => {
+              const prev = state.feed.find(x => x.id === p.id);
+              return { ...p, liked: prev ? !!prev.liked : false, comments: prev ? prev.comments : [] };
+            }), ...locals];
+            if (["feed", "home"].includes(state.screen)) render();
+          }
+        });
+      } catch (err) {
+        liveLastError = err.message || "Could not connect to Firebase";
+        fbSubsStarted = false;
+      }
+    }
+
+    function openFirebaseModal() {
+      const cfg = window.SXS_FIREBASE && window.SXS_FIREBASE.getConfig ? window.SXS_FIREBASE.getConfig() : null;
+      const connected = isFirebaseMode();
+      openModal(`
+        <div class="modal-head">
+          <div class="modal-title">Firebase Connection (Free)</div>
+          <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
+        </div>
+        <span class="tag ${connected ? 'green' : 'blue'} mb-2" style="display:inline-block;">
+          ${connected ? `Connected — ${esc(cfg.projectId)}` : 'Local Demo Mode (Not Connected)'}
+        </span>
+        <div class="small muted mb-2">
+          Connects <strong>Firebase Auth</strong> &amp; <strong>Cloud Firestore</strong> on the free Spark plan ($0/month — no paid services). Paste your public <code>firebaseConfig</code> object from Firebase Console &rarr; Project Settings &rarr; Web App.
+        </div>
+        <div class="field">
+          <label for="fbCfgInput">firebaseConfig JSON or JS snippet</label>
+          <textarea class="textarea mono" id="fbCfgInput" style="font-size:12px;min-height:110px;" placeholder='{\n  "apiKey": "...",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app"\n}'>${esc(cfg ? JSON.stringify(cfg, null, 2) : '')}</textarea>
+        </div>
+        <div id="fbStatusMsg" class="small mb-2" style="color:#93c5fd;"></div>
+        <button class="btn-primary mb-2" id="fbSaveBtn" type="button">Save &amp; Connect Firebase</button>
+        ${connected ? `
+          <button class="btn-green mb-2" id="fbShareBtn" type="button">Copy 1-Tap Crew Setup Link</button>
+          <button class="btn-secondary mb-2" id="fbDisconnectBtn" type="button">Disconnect (Back to Demo Mode)</button>
+        ` : ''}
+        <div class="small muted" style="text-align:center;">See <strong>FIREBASE_SETUP.md</strong> for free setup &amp; security rules.</div>
+      `);
+      document.getElementById("mClose").onclick = closeModal;
+      document.getElementById("fbSaveBtn").onclick = async () => {
+        const st = document.getElementById("fbStatusMsg");
+        st.style.color = "#93c5fd";
+        st.textContent = "Testing connection to Firebase...";
+        try {
+          const saved = window.SXS_FIREBASE.saveConfig(document.getElementById("fbCfgInput").value);
+          fbSubsStarted = false;
+          await window.SXS_FIREBASE.testConnection();
+          await startFirebaseSubscriptions();
+          syncDemoChrome();
+          st.style.color = "#86efac";
+          st.textContent = `Connected to ${saved.projectId}!`;
+          showToast("Firebase connected! Sign in under Profile.");
+          setTimeout(() => { closeModal(); render(); }, 650);
+        } catch (err) {
+          st.style.color = "#fca5a5";
+          st.textContent = "Error: " + (err.message || "Check config & Firestore rules.");
+        }
+      };
+      const sh = document.getElementById("fbShareBtn");
+      if (sh) sh.onclick = () => {
+        navigator.clipboard?.writeText(window.SXS_FIREBASE.getShareUrl()).catch(() => {});
+        showToast("1-tap Firebase crew link copied!");
+      };
+      const dc = document.getElementById("fbDisconnectBtn");
+      if (dc) dc.onclick = () => {
+        window.SXS_FIREBASE.clearConfig();
+        fbSubsStarted = false;
+        fbActiveAlertId = null;
+        liveAlerts = [];
+        syncDemoChrome();
+        closeModal();
+        render();
+        showToast("Disconnected — back in Local Demo Mode");
+      };
     }
 
     async function pollLiveMaydays() {
-      if (!isLiveSync()) return;
+      if (isFirebaseMode()) {
+        if (fbActiveAlertId && state.mayday.status !== "ready" && window.SXS_FIREBASE.getCurrentUser()) {
+          try {
+            const acks = await window.SXS_FIREBASE.fetchMaydayAcks(fbActiveAlertId);
+            if (acks && acks.length) {
+              const first = acks.find(a => a.eta_minutes !== null && a.eta_minutes !== undefined) || acks[0];
+              if (state.mayday.status === "submitted" && first && first.responder_name !== state.profile.name) {
+                state.mayday.status = "ack";
+                state.mayday.responder = {
+                  name: first.responder_name,
+                  machine: first.responder_machine || "SxS Crew Rig",
+                  distance: "Live",
+                  eta: `${first.eta_minutes || 10} min`,
+                  gear: ["Confirmed Live"],
+                  vhf: state.mayday.safetyGear.vhfChannel
+                };
+                showToast(`${first.responder_name} acknowledged your Mayday!`);
+              }
+              state.mayday.messages = acks.map(a => ({
+                from: a.responder_name === state.profile.name ? "You" : a.responder_name,
+                time: new Date(a.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+                text: a.message
+              }));
+              saveState();
+              if (state.screen === "mayday") render();
+            }
+          } catch {}
+        }
+        return;
+      }
+      if (!isSupabaseMode()) return;
       try {
         const rows = await window.SXS_MAYDAY_BACKEND.fetchActiveAlerts();
         liveAlerts = Array.isArray(rows) ? rows : [];
@@ -2602,7 +2850,12 @@
     function startLivePolling() {
       clearInterval(liveSyncTimer);
       syncDemoChrome();
-      if (!isLiveSync()) return;
+      if (isFirebaseMode()) {
+        startFirebaseSubscriptions();
+        liveSyncTimer = setInterval(pollLiveMaydays, 7000);
+        return;
+      }
+      if (!isSupabaseMode()) return;
       pollLiveMaydays();
       pollLiveCommunity();
       liveSyncTimer = setInterval(() => {
@@ -2614,8 +2867,12 @@
     }
 
     function openLiveSyncModal() {
+      if (!isSupabaseMode()) {
+        openFirebaseModal();
+        return;
+      }
       const cfg = window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getConfig ? window.SXS_MAYDAY_BACKEND.getConfig() : null;
-      const connected = isLiveSync();
+      const connected = isSupabaseMode();
       openModal(`
         <div class="modal-head">
           <div class="modal-title">Live Crew Sync (Supabase)</div>
@@ -2625,7 +2882,7 @@
           ${connected ? 'Connected — Real Phone-to-Phone Mode' : 'Not Connected — Demo Mode'}
         </span>
         <div class="small muted mb-2">
-          Paste your free Supabase <strong>Project URL</strong> and <strong>public anon / publishable key</strong> (never paste your <code>service_role</code> secret key). Keys stay stored only on this phone.
+          Paste your free Supabase <strong>Project URL</strong> and <strong>public anon / publishable key</strong>.
         </div>
         <div class="field">
           <label for="sbUrlInput">Project URL</label>
@@ -2637,51 +2894,27 @@
         </div>
         <div id="sbTestStatus" class="small mb-2" style="color:#93c5fd;"></div>
         <button class="btn-primary mb-2" id="sbSaveTestBtn" type="button">Save &amp; Test Connection</button>
-        ${connected ? `
-          <button class="btn-green mb-2" id="sbShareCrewBtn" type="button">Copy 1-Tap Crew Setup Link</button>
-          <button class="btn-secondary" id="sbDisconnectBtn" type="button">Disconnect (Back to Demo Mode)</button>
-        ` : ''}
+        <button class="btn-secondary" id="sbDisconnectBtn" type="button">Switch to Firebase / Demo</button>
       `);
       document.getElementById("mClose").onclick = closeModal;
       document.getElementById("sbSaveTestBtn").onclick = async () => {
         const statusEl = document.getElementById("sbTestStatus");
-        const url = document.getElementById("sbUrlInput").value.trim();
-        const key = document.getElementById("sbKeyInput").value.trim();
-        if (!window.SXS_MAYDAY_BACKEND) {
-          statusEl.style.color = "#fca5a5";
-          statusEl.textContent = "Live sync script is only active on the published site (GitHub Pages / PWA).";
-          return;
-        }
-        statusEl.style.color = "#93c5fd";
-        statusEl.textContent = "Testing connection to Supabase...";
         try {
-          const saved = window.SXS_MAYDAY_BACKEND.saveConfig(url, key);
+          const saved = window.SXS_MAYDAY_BACKEND.saveConfig(document.getElementById("sbUrlInput").value.trim(), document.getElementById("sbKeyInput").value.trim());
           await window.SXS_MAYDAY_BACKEND.testConnection(saved);
-          statusEl.style.color = "#86efac";
-          statusEl.textContent = "Connected! Live phone-to-phone Mayday is ON.";
-          showToast("Live Crew Sync connected!");
           startLivePolling();
-          setTimeout(() => { closeModal(); render(); }, 650);
+          closeModal(); render();
         } catch (err) {
           statusEl.style.color = "#fca5a5";
-          statusEl.textContent = "Error: " + (err.message || "Could not connect. Check URL, key & SQL table.");
+          statusEl.textContent = "Error: " + (err.message || "Could not connect.");
         }
       };
-      const shareBtn = document.getElementById("sbShareCrewBtn");
-      if (shareBtn) shareBtn.onclick = () => {
-        const shareUrl = window.SXS_MAYDAY_BACKEND.getShareUrl();
-        navigator.clipboard?.writeText(shareUrl).catch(() => {});
-        showToast("Crew setup link copied — text it to your buddies!");
-      };
-      const discBtn = document.getElementById("sbDisconnectBtn");
-      if (discBtn) discBtn.onclick = () => {
+      document.getElementById("sbDisconnectBtn").onclick = () => {
         window.SXS_MAYDAY_BACKEND.clearConfig();
         liveAlerts = [];
-        clearInterval(liveSyncTimer);
         syncDemoChrome();
         closeModal();
-        render();
-        showToast("Disconnected — back in Demo Mode");
+        openFirebaseModal();
       };
     }
 
@@ -2716,14 +2949,18 @@
         };
       });
       document.getElementById("ackSendBtn").onclick = async () => {
-        const msg = document.getElementById("ackMsg").value.trim() || `On my way to your GPS pin! ETA ~${chosenEta} min.`;
+        const msg = document.getElementById("ackMsg").value.trim() || `On my way to help! ETA ~${chosenEta} min.`;
         try {
-          await window.SXS_MAYDAY_BACKEND.acknowledgeAlert(alertRow.id, state.profile.name, state.profile.machine, chosenEta, msg);
+          if (isFirebaseMode()) {
+            await window.SXS_FIREBASE.acknowledgeMayday(alertRow.id, state.profile, chosenEta, msg);
+          } else {
+            await window.SXS_MAYDAY_BACKEND.acknowledgeAlert(alertRow.id, state.profile.name, state.profile.machine, chosenEta, msg);
+            pollLiveMaydays();
+          }
           closeModal();
           showToast(`Sent ack to ${alertRow.rider_name}!`);
-          pollLiveMaydays();
         } catch (err) {
-          showToast("Failed: " + (err.message || "Try again"));
+          showToast("Failed: " + (err.message || "Sign in first"));
         }
       };
     }
@@ -2731,7 +2968,10 @@
     function resolveMayday() {
       const m = state.mayday;
       const totalPings = (m.pings || []).length;
-      if (isLiveSync() && window.SXS_MAYDAY_BACKEND.getActiveAlertId()) {
+      if (isFirebaseMode() && fbActiveAlertId) {
+        window.SXS_FIREBASE.resolveMayday(fbActiveAlertId).catch(() => {});
+        fbActiveAlertId = null;
+      } else if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.getActiveAlertId()) {
         window.SXS_MAYDAY_BACKEND.resolveAlert().catch(() => {});
       }
       if (m.status !== "ready") {
@@ -2740,7 +2980,7 @@
           time: "Today · " + nowTimeStr(),
           area: state.selectedArea,
           issue: m.issue,
-          signalReached: `${m.status === "queued" ? "Unsent (Canceled)" : m.status === "submitted" ? "Submitted → All Clear" : "Acknowledged → Resolved"} · ${totalPings} GPS ping${totalPings === 1 ? '' : 's'}`,
+          signalReached: `${m.status === "queued" ? "Unsent (Canceled)" : m.status === "submitted" ? "Submitted → All Clear" : "Acknowledged → Resolved"} · ${totalPings} ping${totalPings === 1 ? '' : 's'}`,
           resolution: m.status === "ack" ? `Stand down sent after ${m.responder.name} ack` : "Cleared by rider"
         });
       }
@@ -2752,7 +2992,7 @@
       m.pings = [];
       saveState();
       render();
-      showToast("All Clear sent — alert & GPS pings logged");
+      showToast("All Clear sent — alert logged in History");
     }
 
     // Render header
@@ -3057,14 +3297,22 @@
               <input class="input" id="mdNote" value="${esc(m.note)}" placeholder="e.g., Blue RZR on east ridge, near stump" />
             </div>
 
+            <div class="toggle-row" id="toggleMaydayShareGps">
+              <div>
+                <div style="font-weight:800;font-size:13px;">Share My GPS Pin with Crew <span class="tag blue" style="margin-left:4px;font-size:12px;">Optional</span></div>
+                <div class="muted">${m.shareGpsWithCrew ? 'ON — live coordinates included in alert' : 'OFF — alert sends issue & area only, no GPS'}</div>
+              </div>
+              <div class="switch ${m.shareGpsWithCrew ? 'on' : ''}"></div>
+            </div>
+
             <button class="hold-mayday-btn" id="holdMaydayBtn" type="button">
               <span class="hold-fill" id="holdFill"></span>
               <span class="hold-content">
                 <span style="display:flex;align-items:center;gap:8px;">${ICONS.siren} HOLD TO SEND MAYDAY</span>
-                <span style="font-size:12px;font-style:normal;font-weight:700;opacity:0.9;">Pings live GPS &bull; ${state.signal === 'none' ? 'queues offline' : 'broadcasts to crew'}</span>
+                <span style="font-size:12px;font-style:normal;font-weight:700;opacity:0.9;">${m.shareGpsWithCrew ? 'Shares live GPS pin' : 'No GPS shared (opt-in above)'} &bull; ${state.signal === 'none' ? 'queues offline' : 'alerts crew'}</span>
               </span>
             </button>
-            <button class="btn-secondary mt-2" id="btnQuickSendTest" type="button">Tap to Trigger Test Alert &amp; Ping GPS</button>
+            <button class="btn-secondary mt-2" id="btnQuickSendTest" type="button">Tap to Trigger Test Alert${m.shareGpsWithCrew ? ' &amp; Ping GPS' : ''}</button>
           `;
         } else if (m.status === "queued") {
           tabBody = `
@@ -3178,8 +3426,9 @@
             ${liveAlerts.length === 0 ? `
               <div class="small muted">All clear — no active Mayday alerts right now. When another rider triggers Mayday, their live GPS pin appears here automatically.</div>
             ` : liveAlerts.map(a => {
-              const dist = haversineMi(myCoords.lat, myCoords.lng, a.last_lat, a.last_lng);
-              const distTxt = isFinite(dist) ? `${dist.toFixed(1)} mi away` : a.riding_area;
+              const hasLoc = a.last_lat !== null && a.last_lat !== undefined && a.last_lng !== null && a.last_lng !== undefined && a.locationShared !== false;
+              const dist = hasLoc ? haversineMi(myCoords.lat, myCoords.lng, a.last_lat, a.last_lng) : NaN;
+              const distTxt = hasLoc && isFinite(dist) ? `${dist.toFixed(1)} mi away` : a.riding_area;
               const isAcked = a.status === "acknowledged";
               return `
                 <div class="state-banner ${isAcked ? 'ack' : 'submitted'}" style="margin-bottom:8px;">
@@ -3189,10 +3438,13 @@
                   </div>
                   <div style="font-weight:900;font-size:15px;color:#fff;">${esc(a.rider_name)} &middot; ${esc(a.issue)}</div>
                   <div class="small" style="color:#e2e8f0;margin:2px 0;">${esc(a.machine || 'SxS')} &middot; ${esc(a.riding_area)} &middot; ${a.riders_count || 1} rider(s)</div>
-                  <div class="mono small" style="color:#cbd5e1;">${Number(a.last_lat).toFixed(5)}, ${Number(a.last_lng).toFixed(5)} (&plusmn;${a.last_accuracy_m || 12}m)</div>
+                  ${hasLoc
+                    ? `<div class="mono small" style="color:#cbd5e1;">${Number(a.last_lat).toFixed(5)}, ${Number(a.last_lng).toFixed(5)} (&plusmn;${a.last_accuracy_m || 12}m)</div>`
+                    : `<div class="small" style="color:#fde68a;">Location not shared &mdash; contact via ${esc(a.vhf_channel || 'radio')}</div>`
+                  }
                   ${a.note ? `<div class="small mt-2" style="color:#fef3c7;">&ldquo;${esc(a.note)}&rdquo;</div>` : ''}
-                  <div class="gps-actions">
-                    <a class="gps-action-btn" href="${esc(getMapsUrl(Number(a.last_lat), Number(a.last_lng)))}" target="_blank" rel="noopener">Open Maps</a>
+                  <div class="gps-actions" style="${hasLoc ? '' : 'grid-template-columns:1fr 1fr;'}">
+                    ${hasLoc ? `<a class="gps-action-btn" href="${esc(getMapsUrl(Number(a.last_lat), Number(a.last_lng)))}" target="_blank" rel="noopener">Open Maps</a>` : ''}
                     <button class="gps-action-btn" data-ack-alert="${esc(a.id)}" type="button" style="background:#15803d;border-color:#4ade80;color:#fff;">On My Way</button>
                     <button class="gps-action-btn" data-resolve-alert="${esc(a.id)}" type="button">Resolve</button>
                   </div>
@@ -3203,8 +3455,8 @@
         ` : `
           <div class="metal-card" style="padding:12px;margin-bottom:10px;border-color:rgba(29,120,255,0.5);">
             <div style="font-weight:900;font-size:14px;color:#fff;margin-bottom:4px;">Turn On Real Phone-to-Phone Alerts</div>
-            <div class="small muted mb-2">Connect your free Supabase project so Mayday alerts &amp; live GPS pings show up on every buddy's phone automatically.</div>
-            <button class="btn-primary" id="btnOpenLiveSyncBody" type="button">Connect Supabase (Free)</button>
+            <div class="small muted mb-2">Connect your free <strong>Firebase Spark</strong> project ($0/month) for real rider accounts, live group rides, and optional-GPS Mayday alerts.</div>
+            <button class="btn-primary" id="btnOpenLiveSyncBody" type="button">Connect Firebase (Free)</button>
           </div>
         `;
 
@@ -3284,11 +3536,15 @@
 
     // SCREEN: GROUP RIDES
     function renderRides() {
-      const filters = ["All", "Sand", "Dirt", "Open Seat"];
+      const filters = ["All", "Sand", "Dirt", "Open Seat", "My Rides"];
+      const me = getActiveUser();
       const list = state.rides.filter(r => {
         if (state.ridesFilter === "Sand") return r.terrain === "Sand";
         if (state.ridesFilter === "Dirt") return r.terrain === "Dirt";
         if (state.ridesFilter === "Open Seat") return r.openSeats > 0;
+        if (state.ridesFilter === "My Rides") {
+          return (me && r.hostUid === me.uid) || r.host === state.profile.name || r.requestStatus !== "none";
+        }
         return true;
       });
       return `
@@ -3299,8 +3555,11 @@
         <div class="chip-row">
           ${filters.map(f => `<button class="chip ${state.ridesFilter === f ? 'active' : ''}" data-rf="${f}" type="button">${f}</button>`).join("")}
         </div>
-        ${list.map(r => {
-          const stBadge = r.requestStatus === "pending"
+        ${list.length === 0 ? `<div class="metal-card list-card muted">No rides match this filter yet. Tap <strong>+ Host a Ride</strong> to start one!</div>` : list.map(r => {
+          const isHost = (me && r.hostUid === me.uid) || r.host === state.profile.name;
+          const stBadge = isHost
+            ? `<span class="tag blue">Hosting</span>`
+            : r.requestStatus === "pending"
             ? `<span class="tag amber">Seat Pending</span>`
             : r.requestStatus === "confirmed"
             ? `<span class="tag green">Confirmed!</span>`
@@ -3308,7 +3567,7 @@
             ? `<span class="tag red">Declined</span>`
             : `<span class="tag blue">${r.openSeats} seat${r.openSeats !== 1 ? 's' : ''} open</span>`;
           return `
-            <div class="metal-card list-card" data-open-ride="${r.id}" style="cursor:pointer;">
+            <div class="metal-card list-card" data-open-ride="${esc(r.id)}" style="cursor:pointer;">
               <div class="list-card-head">
                 <div>
                   <div class="card-title">${esc(r.title)}</div>
@@ -3331,12 +3590,41 @@
       `;
     }
 
+    let activeRideRequests = [];
+
     // SCREEN: RIDE DETAIL
     function renderRideDetail() {
       const r = state.rides.find(x => x.id === state.selectedRideId) || state.rides[0];
       if (!r) return renderRides();
+      const me = getActiveUser();
+      const isHost = !!(me && r.hostUid && r.hostUid === me.uid);
+
       let actionHtml = "";
-      if (r.requestStatus === "none") {
+      if (isHost && r._cloud) {
+        actionHtml = `
+          <div class="metal-card list-card">
+            <div class="card-title mb-2" style="font-size:14px;">Incoming Seat Requests (${activeRideRequests.length})</div>
+            ${activeRideRequests.length === 0
+              ? `<div class="small muted">No requests yet. Requests are private between you and each rider.</div>`
+              : activeRideRequests.map(rq => `
+                <div class="state-banner ${rq.status === 'confirmed' ? 'ack' : rq.status === 'declined' ? 'submitted' : 'draft'}" style="margin-bottom:8px;">
+                  <div class="row-between mb-2">
+                    <strong style="font-size:13px;">${esc(rq.requesterName)}</strong>
+                    <span class="tag ${rq.status === 'confirmed' ? 'green' : rq.status === 'declined' ? 'red' : 'amber'}">${esc(rq.status)}</span>
+                  </div>
+                  <div class="small muted mb-2">${esc(rq.kind === 'rig' ? 'Joining with rig' : 'Passenger seat request')} ${rq.requesterMachine ? '&middot; ' + esc(rq.requesterMachine) : ''}</div>
+                  ${rq.status === 'pending' ? `
+                    <div class="grid-2">
+                      <button class="btn-green" data-host-resp="${esc(rq.id)}" data-host-status="confirmed" type="button">Confirm</button>
+                      <button class="btn-danger" data-host-resp="${esc(rq.id)}" data-host-status="declined" type="button">Decline</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join("")}
+          </div>
+          <button class="btn-danger" id="btnDeleteRide" type="button">Delete My Ride</button>
+        `;
+      } else if (r.requestStatus === "none") {
         actionHtml = `
           <div class="grid-2">
             <button class="btn-primary" id="btnReqSeat" type="button">Request Passenger Seat</button>
@@ -3347,11 +3635,13 @@
         actionHtml = `
           <div class="state-banner queued">
             <div style="font-weight:800;color:#fef3c7;margin-bottom:4px;">Seat Request Sent — Waiting for ${esc(r.host)}</div>
-            <div class="small" style="color:#fde68a;margin-bottom:8px;">Both driver and passenger see the exact same status below. Test the host's decision:</div>
-            <div class="grid-2">
-              <button class="btn-green" id="btnSimConfirm" type="button">Host: Confirm</button>
-              <button class="btn-danger" id="btnSimDecline" type="button">Host: Decline</button>
-            </div>
+            <div class="small" style="color:#fde68a;margin-bottom:8px;">Requests are private between you and ${esc(r.host)}. ${r._cloud ? '' : 'Test the host decision below:'}</div>
+            ${r._cloud ? `<button class="btn-secondary" id="btnCancelReq" type="button">Cancel Request</button>` : `
+              <div class="grid-2">
+                <button class="btn-green" id="btnSimConfirm" type="button">Host: Confirm</button>
+                <button class="btn-danger" id="btnSimDecline" type="button">Host: Decline</button>
+              </div>
+            `}
           </div>
         `;
       } else if (r.requestStatus === "confirmed") {
@@ -3381,7 +3671,7 @@
         <div class="tag-row">
           <span class="tag blue">${esc(r.terrain)}</span>
           <span class="tag">${esc(r.style)}</span>
-          <span class="tag green">${esc(r.forecast)}</span>
+          ${r.forecast ? `<span class="tag green">${esc(r.forecast)}</span>` : ''}
         </div>
         <div class="metal-card list-card">
           <div class="small" style="display:flex;flex-direction:column;gap:6px;">
@@ -3407,6 +3697,7 @@
         <div class="chip-row">
           ${filters.map(f => `<button class="chip ${state.ridersFilter === f ? 'active' : ''}" data-udf="${f}" type="button">${f}</button>`).join("")}
         </div>
+        <div class="small muted mb-2">Private contact info &amp; exact GPS are never shown here.</div>
         ${list.map(u => `
           <div class="metal-card list-card">
             <div class="list-card-head">
@@ -3417,7 +3708,7 @@
                   <div class="card-meta">${esc(u.city)} &middot; ${esc(u.role)}</div>
                 </div>
               </div>
-              <span class="tag ${u.role === 'Driver' ? 'blue' : 'green'}">${esc(u.role)}</span>
+              <span class="tag ${u.shareLocation ? 'green' : ''}">${u.shareLocation ? 'Pin Shared' : 'Location Private'}</span>
             </div>
             <div class="small" style="color:#cbd5e1;margin:5px 0;"><strong>Rig:</strong> ${esc(u.machine)}</div>
             <div class="small muted mb-2">${esc(u.bio)}</div>
@@ -3425,7 +3716,7 @@
               <div class="tag-row" style="margin:0;">
                 ${u.terrain.map(t => `<span class="tag">${t}</span>`).join("")}
               </div>
-              <button class="demo-pill ${u.invited ? 'active-cobalt' : ''}" data-invite="${u.id}" type="button">
+              <button class="demo-pill ${u.invited ? 'active-cobalt' : ''}" data-invite="${esc(u.id)}" type="button">
                 ${u.invited ? '&#10003; Invited' : 'Invite to Ride'}
               </button>
             </div>
@@ -3439,6 +3730,7 @@
       const p = state.profile;
       const song = SONG_OPTIONS.find(s => s.id === p.songId) || SONG_OPTIONS[0];
       const avatarSrc = p.photoUrl || ASSETS.avatar;
+      const activeUser = getActiveUser();
       return `
         <div class="profile-banner">
           <img src="${ASSETS.hero}" alt="Rider profile banner" />
@@ -3488,6 +3780,7 @@
             <span class="metal-row-icon">${ICONS.navArrow}</span>
             <div>
               <div style="font-weight:800;font-style:italic;font-size:13px;">Share My Location</div>
+              <div class="muted">${p.shareLocation ? 'Optional ON — coarse area pin shared' : 'OFF (Private) — only city/area shown'}</div>
             </div>
           </div>
           <div class="switch ${p.shareLocation ? 'on' : ''}"></div>
@@ -3509,16 +3802,19 @@
             <span class="metal-row-icon">${ICONS.shield}</span>
             <span>
               <div class="metal-row-label">Rider Account</div>
-              <div class="muted" style="font-style:normal;font-weight:600;">${(window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) ? esc(window.SXS_MAYDAY_BACKEND.getCurrentUser().email) : 'Guest Mode — Sign in to sync profile'}</div>
+              <div class="muted" style="font-style:normal;font-weight:600;">${activeUser ? esc(activeUser.email) : (isFirebaseMode() ? 'Sign in with Firebase Auth' : 'Guest Mode — Connect Firebase to sync')}</div>
             </span>
           </span>
           <span class="metal-row-right">
-            <span class="${(window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) ? 'live-tag' : 'preview-tag'}">${(window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) ? 'Signed In' : 'Sign In'}</span>
+            <span class="${activeUser ? 'live-tag' : 'preview-tag'}">${activeUser ? 'Signed In' : 'Sign In'}</span>
             ${ICONS.chevRight}
           </span>
         </button>
 
         <button class="btn-primary mb-2" id="btnSaveProfile" type="button">Save Profile</button>
+        <div class="small muted" style="text-align:center;margin-bottom:6px;">
+          Email, phone &amp; emergency contacts are private &amp; never shared with other riders.
+        </div>
         <div style="text-align:center;margin-top:4px;font-size:12px;">
           <a href="./privacy.html" target="_blank" rel="noopener" style="color:#93c5fd;font-weight:700;text-decoration:none;">Privacy &amp; 911 Safety</a>
           <span style="color:#64748b;margin:0 6px;">&bull;</span>
@@ -3734,6 +4030,14 @@
       if (minus) minus.onclick = () => { state.mayday.riders = Math.max(1, state.mayday.riders - 1); saveState(); render(); };
       if (plus) plus.onclick = () => { state.mayday.riders = Math.min(6, state.mayday.riders + 1); saveState(); render(); };
 
+      const toggleMdGps = document.getElementById("toggleMaydayShareGps");
+      if (toggleMdGps) toggleMdGps.onclick = () => {
+        state.mayday.shareGpsWithCrew = !state.mayday.shareGpsWithCrew;
+        saveState();
+        render();
+        showToast(state.mayday.shareGpsWithCrew ? "GPS sharing ON for next Mayday" : "GPS sharing OFF (location stays private)");
+      };
+
       const refreshGps = document.getElementById("btnRefreshGps");
       if (refreshGps) refreshGps.onclick = () => {
         pingLocation({ record: state.mayday.status !== "ready", silent: false });
@@ -3809,7 +4113,8 @@
       document.querySelectorAll("[data-resolve-alert]").forEach(b => {
         b.onclick = async () => {
           try {
-            await window.SXS_MAYDAY_BACKEND.resolveAlert(b.dataset.resolveAlert);
+            if (isFirebaseMode()) await window.SXS_FIREBASE.resolveMayday(b.dataset.resolveAlert);
+            else await window.SXS_MAYDAY_BACKEND.resolveAlert(b.dataset.resolveAlert);
             showToast("Alert marked resolved");
             pollLiveMaydays();
           } catch (err) {
@@ -3824,7 +4129,9 @@
           state.mayday.messages.push({ from: "You", time: nowTimeStr(), text });
           saveState();
           render();
-          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.getActiveAlertId()) {
+          if (isFirebaseMode() && fbActiveAlertId && window.SXS_FIREBASE.getCurrentUser()) {
+            window.SXS_FIREBASE.postMaydayMessage(fbActiveAlertId, state.profile, text).catch(() => {});
+          } else if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.getActiveAlertId()) {
             window.SXS_MAYDAY_BACKEND.postStatusMessage(
               window.SXS_MAYDAY_BACKEND.getActiveAlertId(),
               state.profile.name,
@@ -3863,12 +4170,24 @@
       });
 
       const saveGear = document.getElementById("btnSaveSafetyGear");
-      if (saveGear) saveGear.onclick = () => {
+      if (saveGear) saveGear.onclick = async () => {
         state.mayday.safetyGear.contactName = document.getElementById("sgName").value.trim() || "Emergency Contact";
         state.mayday.safetyGear.contactPhone = document.getElementById("sgPhone").value.trim();
         state.mayday.safetyGear.vhfChannel = document.getElementById("sgVhf").value.trim() || "CH 4";
         saveState();
-        showToast("Safety profile saved");
+        if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
+          try {
+            await window.SXS_FIREBASE.savePrivateProfile({
+              emergencyContactName: state.mayday.safetyGear.contactName,
+              emergencyContactPhone: state.mayday.safetyGear.contactPhone,
+              vhfChannel: state.mayday.safetyGear.vhfChannel,
+              safetyGearItems: state.mayday.safetyGear.items
+            });
+            showToast("Safety profile saved privately to Firebase!");
+            return;
+          } catch {}
+        }
+        showToast("Safety profile saved privately on phone");
       };
     }
 
@@ -3877,24 +4196,45 @@
         b.onclick = () => { state.ridesFilter = b.dataset.rf; render(); };
       });
       document.querySelectorAll("[data-open-ride]").forEach(c => {
-        c.onclick = () => { state.selectedRideId = c.dataset.openRide; go("rideDetail"); };
+        c.onclick = async () => {
+          state.selectedRideId = c.dataset.openRide;
+          activeRideRequests = [];
+          const r = state.rides.find(x => x.id === state.selectedRideId);
+          go("rideDetail");
+          if (isFirebaseMode() && r && r._cloud && window.SXS_FIREBASE.getCurrentUser()) {
+            try {
+              activeRideRequests = await window.SXS_FIREBASE.fetchRideRequests(r);
+              if (r.hostUid !== window.SXS_FIREBASE.getCurrentUser().uid && activeRideRequests.length) {
+                r.requestStatus = activeRideRequests[0].status;
+                r._reqId = activeRideRequests[0].id;
+              }
+              if (state.screen === "rideDetail") render();
+            } catch {}
+          }
+        };
       });
       document.getElementById("btnHostRide").onclick = () => {
+        if (isFirebaseMode() && !window.SXS_FIREBASE.getCurrentUser()) {
+          showToast("Sign in under Profile to host a live group ride.");
+          go("profile");
+          return;
+        }
         openModal(`
           <div class="modal-head">
             <div class="modal-title">Host a Group Ride</div>
             <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
           </div>
-          <div class="field"><label>Ride Title</label><input class="input" id="nrTitle" placeholder="e.g., Sunday Sunset Dune Run" /></div>
+          <div class="field"><label>Ride Title</label><input class="input" id="nrTitle" placeholder="e.g., Sunday Sunset Dune Run" maxlength="100" /></div>
           <div class="grid-2">
             <div class="field"><label>When</label><input class="input" id="nrWhen" value="Sun · 11:00 AM" /></div>
             <div class="field"><label>Terrain</label><select class="select" id="nrTer"><option>Sand</option><option>Dirt</option></select></div>
           </div>
           <div class="grid-2">
             <div class="field"><label>Riding Style</label><input class="input" id="nrStyle" value="Chill Cruise" /></div>
-            <div class="field"><label>Open Seats</label><input class="input" id="nrSeats" type="number" min="0" max="6" value="2" /></div>
+            <div class="field"><label>Open Seats</label><input class="input" id="nrSeats" type="number" min="0" max="12" value="2" /></div>
           </div>
           <div class="field"><label>Meetup Spot</label><input class="input" id="nrMeet" value="${esc(AREAS[state.selectedArea].landmark)}" /></div>
+          <div class="field"><label>Notes (optional)</label><input class="input" id="nrNotes" placeholder="Pace, radio channel, paddle tires..." /></div>
           <button class="btn-primary" id="nrSave" type="button">Post Group Ride</button>
         `);
         document.getElementById("mClose").onclick = closeModal;
@@ -3913,10 +4253,15 @@
             openSeats: Number(document.getElementById("nrSeats").value) || 0,
             rigsGoing: 1,
             forecast: AREAS[state.selectedArea].weather.split("·").slice(0,2).join("·").trim(),
-            notes: `Hosted by ${state.profile.name}. Check VHF ${state.mayday.safetyGear.vhfChannel}.`,
+            notes: document.getElementById("nrNotes").value.trim() || `Hosted by ${state.profile.name}. Check VHF ${state.mayday.safetyGear.vhfChannel}.`,
             requestStatus: "none"
           };
-          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.createRide) {
+          if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
+            try {
+              const id = await window.SXS_FIREBASE.createGroupRide(newRide);
+              newRide.id = id; newRide._cloud = true; newRide.hostUid = window.SXS_FIREBASE.getCurrentUser().uid;
+            } catch (err) { showToast("Error: " + (err.message || "Could not post ride")); return; }
+          } else if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.createRide) {
             try {
               const row = await window.SXS_MAYDAY_BACKEND.createRide(newRide);
               if (row && row.id) { newRide.id = row.id; newRide._cloud = true; }
@@ -3926,7 +4271,7 @@
           saveState();
           closeModal();
           render();
-          showToast(newRide._cloud ? "Group ride posted live to crew!" : "Group ride posted!");
+          showToast(newRide._cloud ? "Group ride posted live!" : "Group ride posted!");
         };
       };
     }
@@ -3936,19 +4281,37 @@
       if (!r) return;
       const req = document.getElementById("btnReqSeat");
       if (req) req.onclick = async () => {
+        if (isFirebaseMode() && r._cloud && !window.SXS_FIREBASE.getCurrentUser()) {
+          showToast("Sign in under Profile to request a seat.");
+          go("profile");
+          return;
+        }
         r.requestStatus = "pending";
-        if (isLiveSync() && r._cloud && window.SXS_MAYDAY_BACKEND.createRideRequest) {
+        if (isFirebaseMode() && r._cloud) {
+          try {
+            r._reqId = await window.SXS_FIREBASE.createRideRequest(r, state.profile, "seat");
+          } catch (err) { r.requestStatus = "none"; showToast("Error: " + (err.message || "Could not request seat")); return; }
+        } else if (isSupabaseMode() && r._cloud && window.SXS_MAYDAY_BACKEND.createRideRequest) {
           try {
             const row = await window.SXS_MAYDAY_BACKEND.createRideRequest(r.id, state.profile.name, state.profile.machine, "seat");
             if (row && row.id) r._reqId = row.id;
           } catch {}
         }
-        saveState(); render(); showToast(r._cloud ? "Live seat request sent to host!" : "Passenger seat requested!");
+        saveState(); render(); showToast(r._cloud ? "Private seat request sent to host!" : "Passenger seat requested!");
       };
       const join = document.getElementById("btnJoinRig");
       if (join) join.onclick = async () => {
+        if (isFirebaseMode() && r._cloud && !window.SXS_FIREBASE.getCurrentUser()) {
+          showToast("Sign in under Profile to join this ride.");
+          go("profile");
+          return;
+        }
         r.rigsGoing += 1; r.requestStatus = "confirmed";
-        if (isLiveSync() && r._cloud && window.SXS_MAYDAY_BACKEND.createRideRequest) {
+        if (isFirebaseMode() && r._cloud) {
+          try {
+            r._reqId = await window.SXS_FIREBASE.createRideRequest(r, state.profile, "rig");
+          } catch (err) { r.rigsGoing -= 1; r.requestStatus = "none"; showToast("Error: " + (err.message || "Try again")); return; }
+        } else if (isSupabaseMode() && r._cloud && window.SXS_MAYDAY_BACKEND.createRideRequest) {
           try {
             const row = await window.SXS_MAYDAY_BACKEND.createRideRequest(r.id, state.profile.name, state.profile.machine, "rig");
             await window.SXS_MAYDAY_BACKEND.updateRideRequestStatus(row.id, "confirmed", r.id, r.openSeats, r.rigsGoing);
@@ -3956,24 +4319,40 @@
         }
         saveState(); render(); showToast("Joined ride with your rig!");
       };
+      document.querySelectorAll("[data-host-resp]").forEach(b => {
+        b.onclick = async () => {
+          const reqId = b.dataset.hostResp;
+          const nextSt = b.dataset.hostStatus;
+          try {
+            await window.SXS_FIREBASE.respondToRideRequest(reqId, nextSt, r);
+            activeRideRequests = await window.SXS_FIREBASE.fetchRideRequests(r);
+            if (nextSt === "confirmed") r.openSeats = Math.max(0, r.openSeats - 1);
+            saveState(); render();
+            showToast(nextSt === "confirmed" ? "Passenger confirmed!" : "Request declined");
+          } catch (err) { showToast("Error: " + (err.message || "Try again")); }
+        };
+      });
+      const delRide = document.getElementById("btnDeleteRide");
+      if (delRide) delRide.onclick = async () => {
+        try {
+          if (isFirebaseMode() && r._cloud) await window.SXS_FIREBASE.deleteGroupRide(r.id);
+          state.rides = state.rides.filter(x => x.id !== r.id);
+          saveState();
+          showToast("Ride deleted");
+          go("rides");
+        } catch (err) { showToast("Error: " + (err.message || "Could not delete")); }
+      };
       const conf = document.getElementById("btnSimConfirm");
-      if (conf) conf.onclick = async () => {
-        r.requestStatus = "confirmed"; r.openSeats = Math.max(0, r.openSeats - 1);
-        if (isLiveSync() && r._cloud && r._reqId) {
-          try { await window.SXS_MAYDAY_BACKEND.updateRideRequestStatus(r._reqId, "confirmed", r.id, r.openSeats, r.rigsGoing); } catch {}
-        }
-        saveState(); render(); showToast("Host confirmed your seat!");
-      };
+      if (conf) conf.onclick = () => { r.requestStatus = "confirmed"; r.openSeats = Math.max(0, r.openSeats - 1); saveState(); render(); showToast("Host confirmed your seat!"); };
       const dec = document.getElementById("btnSimDecline");
-      if (dec) dec.onclick = async () => {
-        r.requestStatus = "declined";
-        if (isLiveSync() && r._cloud && r._reqId) {
-          try { await window.SXS_MAYDAY_BACKEND.updateRideRequestStatus(r._reqId, "declined", r.id, r.openSeats, r.rigsGoing); } catch {}
-        }
-        saveState(); render(); showToast("Host declined request");
-      };
+      if (dec) dec.onclick = () => { r.requestStatus = "declined"; saveState(); render(); showToast("Host declined request"); };
       const can = document.getElementById("btnCancelReq");
-      if (can) can.onclick = () => { r.requestStatus = "none"; saveState(); render(); };
+      if (can) can.onclick = async () => {
+        if (isFirebaseMode() && r._cloud && r._reqId) {
+          try { await window.SXS_FIREBASE.cancelRideRequest(r._reqId); } catch {}
+        }
+        r.requestStatus = "none"; r._reqId = null; saveState(); render(); showToast("Request canceled");
+      };
     }
 
     function bindRiders() {
@@ -3999,7 +4378,24 @@
       document.getElementById("toggleShareLoc").onclick = () => { state.profile.shareLocation = !state.profile.shareLocation; saveState(); render(); };
       document.getElementById("btnSaveProfile").onclick = async () => {
         saveState();
-        if (window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) {
+        if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
+          try {
+            const c = state.profile.shareLocation ? getActiveCoords() : null;
+            await window.SXS_FIREBASE.savePublicProfile(state.profile, c);
+            await window.SXS_FIREBASE.savePrivateProfile({
+              vhfChannel: state.mayday.safetyGear.vhfChannel,
+              emergencyContactName: state.mayday.safetyGear.contactName,
+              emergencyContactPhone: state.mayday.safetyGear.contactPhone,
+              safetyGearItems: state.mayday.safetyGear.items
+            });
+            showToast("Profile saved & synced privately to Firebase!");
+            return;
+          } catch (err) {
+            showToast("Sync error: " + (err.message || "Check Firestore rules"));
+            return;
+          }
+        }
+        if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) {
           try {
             await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile);
             showToast("Profile saved locally & synced to cloud!");
@@ -4011,20 +4407,21 @@
 
       const accBtn = document.getElementById("btnAccountRow");
       if (accBtn) accBtn.onclick = () => {
-        const user = window.SXS_MAYDAY_BACKEND && window.SXS_MAYDAY_BACKEND.getCurrentUser ? window.SXS_MAYDAY_BACKEND.getCurrentUser() : null;
+        const user = getActiveUser();
         if (!isLiveSync()) {
-          openLiveSyncModal();
+          openFirebaseModal();
           return;
         }
+        const useFb = isFirebaseMode();
         if (user) {
           openModal(`
             <div class="modal-head">
               <div class="modal-title">Rider Account</div>
               <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
             </div>
-            <span class="tag green mb-2" style="display:inline-block;">Signed In</span>
+            <span class="tag green mb-2" style="display:inline-block;">Signed In (${useFb ? 'Firebase' : 'Supabase'})</span>
             <div class="small mb-2" style="color:#e2e8f0;">${esc(user.email)}</div>
-            <div class="small muted mb-2">Your rider profile syncs automatically across phones when you tap <strong>Save Profile</strong>.</div>
+            <div class="small muted mb-2">Email, emergency contact &amp; unshared GPS stay private in your owner-only record.</div>
             <button class="btn-primary mb-2" id="accSyncNowBtn" type="button">Sync Profile Now</button>
             <button class="btn-secondary mb-2" id="accSignOutBtn" type="button">Sign Out</button>
             <button class="btn-danger" id="accDeleteBtn" type="button">Delete Account &amp; Data</button>
@@ -4032,13 +4429,25 @@
           document.getElementById("mClose").onclick = closeModal;
           document.getElementById("accSyncNowBtn").onclick = async () => {
             try {
-              await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile);
+              if (useFb) {
+                const c = state.profile.shareLocation ? getActiveCoords() : null;
+                await window.SXS_FIREBASE.savePublicProfile(state.profile, c);
+                await window.SXS_FIREBASE.savePrivateProfile({
+                  emergencyContactName: state.mayday.safetyGear.contactName,
+                  emergencyContactPhone: state.mayday.safetyGear.contactPhone,
+                  vhfChannel: state.mayday.safetyGear.vhfChannel,
+                  safetyGearItems: state.mayday.safetyGear.items
+                });
+              } else {
+                await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile);
+              }
               closeModal();
-              showToast("Profile synced to Supabase!");
-            } catch (err) { showToast("Sync error: " + (err.message || "Run supabase-auth-profiles.sql")); }
+              showToast("Profile synced!");
+            } catch (err) { showToast("Sync error: " + (err.message || "Try again")); }
           };
           document.getElementById("accSignOutBtn").onclick = async () => {
-            await window.SXS_MAYDAY_BACKEND.signOut();
+            if (useFb) await window.SXS_FIREBASE.signOut();
+            else await window.SXS_MAYDAY_BACKEND.signOut();
             closeModal();
             render();
             showToast("Signed out — back in Guest Mode");
@@ -4051,7 +4460,7 @@
               </div>
               <div class="state-banner submitted mb-2">
                 <div class="small" style="color:#fecaca;">
-                  This permanently deletes your <strong>${esc(user.email)}</strong> login, synced rider profile, and local saved app data on this phone. This cannot be undone.
+                  This permanently deletes your <strong>${esc(user.email)}</strong> login, synced rider profile, private data, and local saved app data on this phone. This cannot be undone.
                 </div>
               </div>
               <button class="btn-danger mb-2" id="accConfirmDeleteBtn" type="button">Yes, Permanently Delete My Account</button>
@@ -4063,13 +4472,21 @@
               const btn = document.getElementById("accConfirmDeleteBtn");
               btn.textContent = "Deleting...";
               btn.disabled = true;
-              const res = await window.SXS_MAYDAY_BACKEND.deleteAccount();
-              try { localStorage.removeItem("sxs_crew_state_v1"); } catch {}
-              state = structuredClone(DEFAULT_STATE);
-              saveState();
-              closeModal();
-              render();
-              showToast(res && res.deletedAuth ? "Account permanently deleted." : "Profile & local data cleared.");
+              try {
+                const res = useFb
+                  ? await window.SXS_FIREBASE.deleteAccount()
+                  : await window.SXS_MAYDAY_BACKEND.deleteAccount();
+                try { localStorage.removeItem("sxs_crew_state_v1"); } catch {}
+                state = structuredClone(DEFAULT_STATE);
+                saveState();
+                closeModal();
+                render();
+                showToast(res && res.deletedAuth ? "Account permanently deleted." : "Profile & local data cleared.");
+              } catch (err) {
+                btn.textContent = "Yes, Permanently Delete My Account";
+                btn.disabled = false;
+                showToast("Error: " + (err.message || "Sign out and back in, then retry."));
+              }
             };
           };
           return;
@@ -4080,62 +4497,75 @@
             <div class="modal-title" id="authModalTitle">Sign In to SXS CREW</div>
             <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
           </div>
-          <div class="grid-2 mb-2">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px;">
             <button class="chip active" id="tabSignIn" type="button" style="text-align:center;">Sign In</button>
-            <button class="chip" id="tabSignUp" type="button" style="text-align:center;">Create Account</button>
+            <button class="chip" id="tabSignUp" type="button" style="text-align:center;">Sign Up</button>
+            <button class="chip" id="tabReset" type="button" style="text-align:center;">Reset</button>
           </div>
-          <div class="field"><label for="authEmail">Email</label><input class="input" id="authEmail" type="email" placeholder="you@example.com" /></div>
-          <div class="field"><label for="authPass">Password (min 6 chars)</label><input class="input" id="authPass" type="password" placeholder="••••••" /></div>
+          <div class="field"><label for="authEmail">Email (kept private)</label><input class="input" id="authEmail" type="email" placeholder="you@example.com" /></div>
+          <div class="field" id="authPassWrap"><label for="authPass">Password (min 6 chars)</label><input class="input" id="authPass" type="password" placeholder="••••••" /></div>
           <div id="authStatus" class="small mb-2" style="color:#93c5fd;"></div>
           <button class="btn-primary" id="authSubmitBtn" type="button">Sign In</button>
         `);
         const tIn = document.getElementById("tabSignIn");
         const tUp = document.getElementById("tabSignUp");
+        const tRs = document.getElementById("tabReset");
         const titleEl = document.getElementById("authModalTitle");
         const subBtn = document.getElementById("authSubmitBtn");
+        const passWrap = document.getElementById("authPassWrap");
         const stEl = document.getElementById("authStatus");
+        const setMode = (m) => {
+          mode = m;
+          [tIn, tUp, tRs].forEach(x => x.classList.remove("active"));
+          if (m === "signin") { tIn.classList.add("active"); titleEl.textContent = "Sign In to SXS CREW"; subBtn.textContent = "Sign In"; passWrap.style.display = ""; }
+          else if (m === "signup") { tUp.classList.add("active"); titleEl.textContent = "Create Rider Account"; subBtn.textContent = "Create Account"; passWrap.style.display = ""; }
+          else { tRs.classList.add("active"); titleEl.textContent = "Reset Password"; subBtn.textContent = "Send Reset Email"; passWrap.style.display = "none"; }
+          stEl.textContent = "";
+        };
         document.getElementById("mClose").onclick = closeModal;
-        tIn.onclick = () => { mode = "signin"; tIn.classList.add("active"); tUp.classList.remove("active"); titleEl.textContent = "Sign In to SXS CREW"; subBtn.textContent = "Sign In"; stEl.textContent = ""; };
-        tUp.onclick = () => { mode = "signup"; tUp.classList.add("active"); tIn.classList.remove("active"); titleEl.textContent = "Create Rider Account"; subBtn.textContent = "Create Account"; stEl.textContent = ""; };
+        tIn.onclick = () => setMode("signin");
+        tUp.onclick = () => setMode("signup");
+        tRs.onclick = () => setMode("reset");
         subBtn.onclick = async () => {
           const email = document.getElementById("authEmail").value.trim();
           const pass = document.getElementById("authPass").value;
-          if (!email || pass.length < 6) {
+          if (!email || !email.includes("@")) {
             stEl.style.color = "#fca5a5";
-            stEl.textContent = "Enter a valid email and password (at least 6 characters).";
+            stEl.textContent = "Enter a valid email address.";
+            return;
+          }
+          if (mode !== "reset" && pass.length < 6) {
+            stEl.style.color = "#fca5a5";
+            stEl.textContent = "Password must be at least 6 characters.";
             return;
           }
           stEl.style.color = "#93c5fd";
-          stEl.textContent = mode === "signin" ? "Signing in..." : "Creating account...";
+          stEl.textContent = mode === "signin" ? "Signing in..." : mode === "signup" ? "Creating account..." : "Sending reset email...";
           try {
-            if (mode === "signup") {
-              const res = await window.SXS_MAYDAY_BACKEND.signUp(email, pass, state.profile.name);
-              if (res.needsConfirm) {
-                stEl.style.color = "#86efac";
-                stEl.textContent = "Account created! Check your email to confirm, then Sign In.";
-                return;
+            if (mode === "reset") {
+              if (!useFb) throw new Error("Password reset requires Firebase Auth.");
+              await window.SXS_FIREBASE.sendPasswordReset(email);
+              stEl.style.color = "#86efac";
+              stEl.textContent = "Password reset link sent! Check your inbox.";
+              return;
+            }
+            if (useFb) {
+              if (mode === "signup") {
+                await window.SXS_FIREBASE.signUp(email, pass, state.profile);
+              } else {
+                await window.SXS_FIREBASE.signIn(email, pass);
               }
-              await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile).catch(() => {});
             } else {
-              await window.SXS_MAYDAY_BACKEND.signIn(email, pass);
-              const cloudProf = await window.SXS_MAYDAY_BACKEND.fetchMyProfile().catch(() => null);
-              if (cloudProf) {
-                state.profile = {
-                  ...state.profile,
-                  name: cloudProf.name || state.profile.name,
-                  city: cloudProf.city || state.profile.city,
-                  state: cloudProf.state || state.profile.state,
-                  stateFull: cloudProf.state_full || state.profile.stateFull,
-                  homeArea: cloudProf.home_area || state.profile.homeArea,
-                  role: cloudProf.role || state.profile.role,
-                  machine: cloudProf.machine || state.profile.machine,
-                  sand: typeof cloudProf.sand === "boolean" ? cloudProf.sand : state.profile.sand,
-                  dirt: typeof cloudProf.dirt === "boolean" ? cloudProf.dirt : state.profile.dirt,
-                  lookingBuddy: typeof cloudProf.looking_buddy === "boolean" ? cloudProf.looking_buddy : state.profile.lookingBuddy,
-                  shareLocation: typeof cloudProf.share_location === "boolean" ? cloudProf.share_location : state.profile.shareLocation,
-                  songId: cloudProf.song_id || state.profile.songId
-                };
-                saveState();
+              if (mode === "signup") {
+                const res = await window.SXS_MAYDAY_BACKEND.signUp(email, pass, state.profile.name);
+                if (res.needsConfirm) {
+                  stEl.style.color = "#86efac";
+                  stEl.textContent = "Account created! Check your email to confirm, then Sign In.";
+                  return;
+                }
+                await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile).catch(() => {});
+              } else {
+                await window.SXS_MAYDAY_BACKEND.signIn(email, pass);
               }
             }
             closeModal();
@@ -4259,7 +4689,9 @@
           document.getElementById("leadSend").onclick = async () => {
             p.myLead = document.getElementById("leadTxt").value.trim() || "Check Pacific Coast SXS — they had one yesterday.";
             p.leads += 1;
-            if (isLiveSync() && p._cloud && window.SXS_MAYDAY_BACKEND.addPartLead) {
+            if (isFirebaseMode() && p._cloud && window.SXS_FIREBASE.getCurrentUser()) {
+              try { await window.SXS_FIREBASE.addPartLead(p.id, p.leads, p.myLead); } catch {}
+            } else if (isSupabaseMode() && p._cloud && window.SXS_MAYDAY_BACKEND.addPartLead) {
               try { await window.SXS_MAYDAY_BACKEND.addPartLead(p.id, p.leads, p.myLead); } catch {}
             }
             saveState();
@@ -4270,12 +4702,17 @@
         };
       });
       document.getElementById("btnPostPart").onclick = () => {
+        if (isFirebaseMode() && !window.SXS_FIREBASE.getCurrentUser()) {
+          showToast("Sign in under Profile to post a part request.");
+          go("profile");
+          return;
+        }
         openModal(`
           <div class="modal-head">
             <div class="modal-title">Post Part Wanted</div>
             <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
           </div>
-          <div class="field"><label>Part Needed</label><input class="input" id="ppTitle" placeholder="e.g., Can-Am X3 tie rod kit" /></div>
+          <div class="field"><label>Part Needed</label><input class="input" id="ppTitle" placeholder="e.g., Can-Am X3 tie rod kit" maxlength="120" /></div>
           <div class="grid-2">
             <div class="field"><label>Category</label><select class="select" id="ppCat"><option>Drivetrain</option><option>Tires</option><option>Safety</option></select></div>
             <div class="field"><label>Urgency</label><select class="select" id="ppUrg"><option>Needed Today</option><option>This Weekend</option><option>Whenever</option></select></div>
@@ -4298,7 +4735,12 @@
             leads: 0,
             myLead: ""
           };
-          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.createPart) {
+          if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
+            try {
+              const id = await window.SXS_FIREBASE.createPart(newPart);
+              newPart.id = id; newPart._cloud = true;
+            } catch (err) { showToast("Error: " + (err.message || "Try again")); return; }
+          } else if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.createPart) {
             try {
               const row = await window.SXS_MAYDAY_BACKEND.createPart(newPart);
               if (row && row.id) { newPart.id = row.id; newPart._cloud = true; }
@@ -4319,8 +4761,10 @@
           const post = state.feed.find(x => x.id === b.dataset.like);
           if (!post) return;
           post.liked = !post.liked;
-          post.likes += post.liked ? 1 : -1;
-          if (isLiveSync() && post._cloud && window.SXS_MAYDAY_BACKEND.likePost) {
+          post.likes = Math.max(0, post.likes + (post.liked ? 1 : -1));
+          if (isFirebaseMode() && post._cloud && window.SXS_FIREBASE.getCurrentUser()) {
+            window.SXS_FIREBASE.likePost(post.id, post.likes).catch(() => {});
+          } else if (isSupabaseMode() && post._cloud && window.SXS_MAYDAY_BACKEND.likePost) {
             window.SXS_MAYDAY_BACKEND.likePost(post.id, post.likes).catch(() => {});
           }
           saveState();
@@ -4328,6 +4772,11 @@
         };
       });
       document.getElementById("btnNewPost").onclick = () => {
+        if (isFirebaseMode() && !window.SXS_FIREBASE.getCurrentUser()) {
+          showToast("Sign in under Profile to post to the feed.");
+          go("profile");
+          return;
+        }
         openModal(`
           <div class="modal-head">
             <div class="modal-title">Share Trail Update</div>
@@ -4341,7 +4790,7 @@
               <option value="dirt">Forest Mud Trail</option>
             </select>
           </div>
-          <div class="field"><label>Caption</label><textarea class="textarea" id="fpCap" placeholder="How are the dunes or trails looking today?"></textarea></div>
+          <div class="field"><label>Caption</label><textarea class="textarea" id="fpCap" placeholder="How are the dunes or trails looking today?" maxlength="500"></textarea></div>
           <button class="btn-primary" id="fpSave" type="button">Post to Feed</button>
         `);
         document.getElementById("mClose").onclick = closeModal;
@@ -4358,7 +4807,12 @@
             liked: true,
             comments: []
           };
-          if (isLiveSync() && window.SXS_MAYDAY_BACKEND.createPost) {
+          if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
+            try {
+              const id = await window.SXS_FIREBASE.createPost(newPost);
+              newPost.id = id; newPost._cloud = true;
+            } catch (err) { showToast("Error: " + (err.message || "Try again")); return; }
+          } else if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.createPost) {
             try {
               const row = await window.SXS_MAYDAY_BACKEND.createPost(newPost);
               if (row && row.id) { newPost.id = row.id; newPost._cloud = true; }
@@ -4410,6 +4864,8 @@
     // Wire up toolbar & launch
     document.getElementById("btnReplayLaunch").onclick = showLaunch;
     document.getElementById("btnJumpMayday").onclick = () => { hideLaunch(); go("mayday"); };
+    const btnFb = document.getElementById("btnOpenFirebase");
+    if (btnFb) btnFb.onclick = () => { hideLaunch(); openFirebaseModal(); };
     document.querySelectorAll("#toolbarSignalGroup .demo-pill").forEach(btn => {
       btn.onclick = () => setSignal(btn.dataset.sig);
     });

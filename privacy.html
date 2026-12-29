@@ -80,16 +80,23 @@
 
     <h2>2. How Data Is Stored &amp; Shared</h2>
     <ul>
-      <li><strong>Local Device Storage:</strong> In standalone/demo mode, your profile, settings, riding preferences, and offline queued Mayday pings are stored only in your device's browser/app storage (<code>localStorage</code>).</li>
-      <li><strong>Optional Live Sync (Supabase):</strong> When you connect a Supabase project for real phone-to-phone Mayday alerts, alert details, GPS coordinates, and responder messages are transmitted over HTTPS to that Supabase database so participating crew members can see and acknowledge active alerts.</li>
+      <li><strong>Local Device Storage:</strong> In local demo mode, your profile, settings, riding preferences, and offline queued alerts are stored only on your device (<code>localStorage</code>).</li>
+      <li><strong>Optional Firebase Backend (Spark Free Plan):</strong> When connected to Firebase, SXS CREW uses <strong>Firebase Authentication</strong> and <strong>Cloud Firestore</strong> with strict security rules:
+        <ul>
+          <li><code>users_private/{uid}</code> (email, emergency contact name/phone, radio channel, recovery gear) is readable and writable <strong>only by you</strong>.</li>
+          <li><code>rider_profiles/{uid}</code> (display name, city/state, riding area, role, machine, Sand/Dirt) <strong>never contains email, phone, or emergency contacts</strong>, and removes coordinates whenever <em>Share My Location</em> is turned off.</li>
+          <li><code>ride_requests/{id}</code> (passenger seat requests) are private <strong>only between the requester and the ride host</strong>.</li>
+          <li><code>mayday_alerts/{id}</code> only include GPS coordinates when you explicitly opt in to <em>Share My GPS Pin with Crew</em>.</li>
+        </ul>
+      </li>
       <li><strong>No Data Selling or Ads:</strong> SXS CREW does not sell personal information, does not use third-party ad trackers, and does not share your location with advertisers.</li>
     </ul>
 
     <h2>3. Location Permissions &amp; Control</h2>
-    <p>You can deny or revoke GPS location permission at any time in your phone's system settings (<em>Settings &rarr; Privacy &amp; Security &rarr; Location Services</em> on iOS, or <em>Settings &rarr; Apps &rarr; SXS CREW &rarr; Permissions</em> on Android). Without location access, you can still use riding-area guides, profiles, and manual area pins.</p>
+    <p>Location sharing is <strong>OFF by default</strong> on both your Rider Profile and Mayday alerts. You can also deny or revoke GPS location permission at any time in your phone's system settings (<em>Settings &rarr; Privacy &amp; Security &rarr; Location Services</em> on iOS, or <em>Settings &rarr; Apps &rarr; SXS CREW &rarr; Permissions</em> on Android).</p>
 
     <h2>4. Data Retention &amp; Deletion</h2>
-    <p>You can clear locally saved data anytime by clearing site/app storage or disconnecting Live Crew Sync inside the app. To request removal of an alert or record stored in a connected Supabase database, contact the crew administrator at the email listed on the app store listing.</p>
+    <p>When signed in, tap <strong>Profile &rarr; Rider Account &rarr; Delete Account &amp; Data</strong> to permanently delete your Firebase login, private record, public profile, and local app data directly inside the app.</p>
 
     <h2>5. Children's Privacy</h2>
     <p>SXS CREW is intended for riders and passengers aged 13 and older. We do not knowingly collect personal information from children under 13.</p>
