@@ -22,7 +22,9 @@ service cloud.firestore {
         && data.role in ['Driver', 'Passenger']
         && data.shareLocation is bool
         // If shareLocation is false, exact/approx GPS coordinates must NOT be present!
-        && (data.shareLocation == true || !data.keys().hasAny(['approxLat', 'approxLng']));
+        && (data.shareLocation == true || !data.keys().hasAny(['approxLat', 'approxLng']))
+        // Optional profile song card: strictly limited fields when present
+        && (!data.keys().hasAny(['customSong']) || data.customSong == null || (data.customSong is map && data.customSong.keys().hasOnly(['title', 'artist', 'url', 'provider'])));
     }
 
     // 1. PUBLIC/CREW RIDER PROFILES — Zero private info; location only when opted in

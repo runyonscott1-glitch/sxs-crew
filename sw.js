@@ -1,4 +1,4 @@
-const CACHE = 'sxs-crew-v10';
+const CACHE = 'sxs-crew-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (
+    url.origin !== self.location.origin ||
     url.hostname.endsWith('.supabase.co') ||
     url.hostname.endsWith('.googleapis.com') ||
     url.hostname.endsWith('.firebaseapp.com') ||

@@ -1733,6 +1733,127 @@
       box-shadow: 0 0 10px rgba(212, 168, 87, 0.25);
     }
 
+    /* Profile Song Card & Rider Song Pill */
+    .song-card {
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .song-card.has-custom {
+      border-color: rgba(29, 120, 255, 0.45);
+      box-shadow: 0 0 14px rgba(29, 120, 255, 0.14);
+    }
+    .song-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .song-card-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .song-card-title {
+      font-weight: 800;
+      font-style: italic;
+      font-size: 13.5px;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-card-sub {
+      font-size: 11.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+    .song-actions .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+    }
+    .song-provider-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(29, 120, 255, 0.18);
+      border: 1px solid rgba(77, 163, 255, 0.45);
+      color: #93c5fd;
+      flex-shrink: 0;
+    }
+    .song-provider-badge.spotify { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .song-provider-badge.youtube { background: rgba(239,68,68,0.18); border-color: rgba(248,113,113,0.45); color: #fca5a5; }
+    .song-provider-badge.apple { background: rgba(236,72,153,0.16); border-color: rgba(244,114,182,0.45); color: #f9a8d4; }
+    .song-provider-badge.soundcloud { background: rgba(249,115,22,0.16); border-color: rgba(251,146,60,0.45); color: #fdba74; }
+    .song-embed-wrap {
+      margin-top: 10px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: #0b0f16;
+    }
+    .song-embed-wrap iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+    }
+    .song-embed-wrap.youtube iframe { aspect-ratio: 16 / 9; height: auto; }
+    .song-embed-wrap.spotify iframe { height: 152px; }
+    .song-embed-wrap.apple iframe { height: 175px; }
+    .song-detect-note {
+      font-size: 11.5px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      margin-top: 5px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(15,23,42,0.6);
+      color: #cbd5e1;
+    }
+    .song-detect-note.ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(20,83,45,0.22); }
+    .song-detect-note.err { border-color: rgba(248,113,113,0.5); color: #fca5a5; background: rgba(127,29,29,0.22); }
+    .song-pill-mini {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 6px 0 8px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(77, 163, 255, 0.25);
+      font-size: 11.5px;
+      color: #dbe4f0;
+    }
+    .song-pill-mini-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-pill-mini a {
+      color: #93c5fd;
+      font-weight: 700;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
     /* Small helpers */
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .row-gap { display: flex; align-items: center; gap: 8px; }
@@ -1887,6 +2008,27 @@
           { name: "Pacific Coast SXS & Paddle Co.", dist: "3.6 mi", phone: "(541) 555-0148", hours: "8a–6p Daily", tags: ["Belts & Axles", "Paddle Rentals"], note: "In-stock Polaris & Can-Am drive belts, sand whips, flag mounts." },
           { name: "Dune Recovery & Mobile Weld", dist: "On-Call", phone: "(541) 555-0192", hours: "7a–10p", tags: ["Sand Recovery", "Mobile Tig"], note: "Winch-equipped 4x4 recovery rig for stuck or rolled SxS units." },
           { name: "Rogue Valley Powersports Outpost", dist: "5.2 mi", phone: "(541) 555-0174", hours: "9a–5:30p", tags: ["Clutch Tuning", "Shocks"], note: "Quick turnaround on CV boots, tie rods, and beadlock repairs." }
+        ]
+      },
+      "North Bend / Coos Bay": {
+        lat: 43.4065,
+        lng: -124.2243,
+        weather: "63°F · 14 mph NW · Coastal Breeze",
+        coords: "43.4065° N, 124.2243° W",
+        landmark: "Horsfall & Spinreel South Gateway",
+        vhf: "CH 4 · 462.6375 MHz",
+        stays: [
+          { name: "Bastendorff Beach County Park", dist: "6.8 mi", price: "$32–$48/nt", tags: ["Ocean Views", "RV & Tent"], note: "Popular coastal basecamp west of Coos Bay with spacious trailer sites." },
+          { name: "Bay Point Landing", dist: "5.4 mi", price: "$68–$165/nt", tags: ["Cabins & RV", "Full Hookup"], note: "Modern waterfront stay with easy Hwy 101 shot north to the dunes." },
+          { name: "North Bend Casino RV Park", dist: "1.9 mi", price: "$42–$62/nt", tags: ["Big Rigs OK", "Laundry"], note: "Quick staging between town supply runs and Horsfall Beach Rd." }
+        ],
+        fuel: [
+          { name: "North Bend Marine & Non-Ethanol", dist: "1.6 mi", grade: "92 Non-Eth", price: "$5.19", tags: ["Trailer Friendly", "Open 6a–9p"], note: "Wide pull-through lanes for trucks & toy haulers; tap-to-pay." },
+          { name: "Coos Bay Race Fuel & VP", dist: "3.2 mi", grade: "93 / 100 Oct", price: "$5.89", tags: ["High-Compression", "5-gal Cans"], note: "Solid stop for turbo SxS rigs heading up to Horsfall or Spinreel." }
+        ],
+        shops: [
+          { name: "Bay Area SXS & Tire Service", dist: "2.1 mi", phone: "(541) 555-0412", hours: "8a–5:30p", tags: ["Belts & Tires", "Whip Flags"], note: "Local parts counter for belts, lug nuts, air plugs, and OHV stickers." },
+          { name: "Coos Coast Recovery & Tow", dist: "On-Call", phone: "(541) 555-0488", hours: "7a–10p", tags: ["Winch Recovery", "Flatbed"], note: "4x4 beach & staging-area recovery serving North Bend and Coos Bay." }
         ]
       },
       "Winchester Bay": {
@@ -2090,6 +2232,7 @@
         lookingBuddy: true,
         shareLocation: false,
         songId: "throttle",
+        customSong: null,
         photoUrl: ""
       },
       ridesFilter: "All",
@@ -2195,8 +2338,8 @@
       ridersFilter: "All",
       riders: [
         { id: "u1", name: "Sam K.", city: "Roseburg, OR", role: "Passenger", machine: "No rig yet — chips in fuel", terrain: ["Sand", "Dirt"], bio: "Experienced spotter, looking for a Saturday seat at Oregon Dunes.", invited: false },
-        { id: "u2", name: "Jake M.", city: "Coos Bay, OR", role: "Driver", machine: "Can-Am Maverick X3", terrain: ["Sand"], bio: "Local dune rider, carries winch, straps & spare belt. VHF CH 4.", invited: false },
-        { id: "u3", name: "Elena T.", city: "Medford, OR", role: "Driver", machine: "Polaris RZR XP 4", terrain: ["Sand", "Dirt"], bio: "Family-pace crew rides with 1–2 open seats most weekends.", invited: false },
+        { id: "u2", name: "Jake M.", city: "Coos Bay, OR", role: "Driver", machine: "Can-Am Maverick X3", terrain: ["Sand"], bio: "Local dune rider, carries winch, straps & spare belt. VHF CH 4.", songId: "custom", customSong: { title: "Simple Man", artist: "Lynyrd Skynyrd", url: "https://open.spotify.com/track/1ju7EsSGvRybSNEsRvc7qY", provider: "spotify" }, invited: false },
+        { id: "u3", name: "Elena T.", city: "Medford, OR", role: "Driver", machine: "Polaris RZR XP 4", terrain: ["Sand", "Dirt"], bio: "Family-pace crew rides with 1–2 open seats most weekends.", songId: "ember", customSong: null, invited: false },
         { id: "u4", name: "Devon W.", city: "Grants Pass, OR", role: "Passenger", machine: "Brings med kit & GoPro", terrain: ["Dirt"], bio: "Down for timber loops or beach cruises, splits fuel & food.", invited: false }
       ],
       partsFilter: "All",
@@ -2307,6 +2450,103 @@
 
     function nowTimeStr() {
       return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    let songEmbedOpen = false;
+
+    function parseSongUrl(rawUrl) {
+      const trimmed = String(rawUrl || "").trim();
+      if (!trimmed) return { valid: true, url: "", provider: "", embedUrl: "", label: "" };
+      let u;
+      try {
+        u = new URL(trimmed);
+      } catch {
+        return { valid: false, error: "Paste a full link starting with https://" };
+      }
+      if (u.protocol !== "https:") {
+        return { valid: false, error: "Only secure https:// links are allowed." };
+      }
+      const host = u.hostname.replace(/^www\./, "").toLowerCase();
+      // Spotify (track / album / playlist)
+      if (host === "open.spotify.com") {
+        const m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/);
+        if (m) {
+          return {
+            valid: true,
+            url: `https://open.spotify.com/${m[1]}/${m[2]}`,
+            provider: "spotify",
+            embedUrl: `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0`,
+            label: `Spotify ${m[1][0].toUpperCase() + m[1].slice(1)}`
+          };
+        }
+        return { valid: true, url: u.toString(), provider: "spotify", embedUrl: "", label: "Spotify Link" };
+      }
+      // YouTube & YouTube Music
+      if (host === "youtu.be" || host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+        let vid = "";
+        if (host === "youtu.be") {
+          vid = (u.pathname.split("/")[1] || "").replace(/[^A-Za-z0-9_-]/g, "");
+        } else if (u.pathname === "/watch") {
+          vid = (u.searchParams.get("v") || "").replace(/[^A-Za-z0-9_-]/g, "");
+        } else {
+          const m = u.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]+)/);
+          if (m) vid = m[1];
+        }
+        if (vid && vid.length >= 6 && vid.length <= 20) {
+          return {
+            valid: true,
+            url: u.toString(),
+            provider: "youtube",
+            embedUrl: `https://www.youtube-nocookie.com/embed/${vid}`,
+            label: host === "music.youtube.com" ? "YouTube Music" : "YouTube"
+          };
+        }
+        return { valid: true, url: u.toString(), provider: "youtube", embedUrl: "", label: "YouTube Link" };
+      }
+      // Apple Music
+      if (host === "music.apple.com") {
+        return {
+          valid: true,
+          url: u.toString(),
+          provider: "apple",
+          embedUrl: `https://embed.music.apple.com${u.pathname}${u.search}`,
+          label: "Apple Music"
+        };
+      }
+      // SoundCloud
+      if (host === "soundcloud.com" || host === "on.soundcloud.com") {
+        return { valid: true, url: u.toString(), provider: "soundcloud", embedUrl: "", label: "SoundCloud" };
+      }
+      return { valid: true, url: u.toString(), provider: "link", embedUrl: "", label: "Music Link" };
+    }
+
+    function providerLabel(p) {
+      if (p === "spotify") return "Spotify";
+      if (p === "youtube") return "YouTube";
+      if (p === "apple") return "Apple Music";
+      if (p === "soundcloud") return "SoundCloud";
+      if (p === "link") return "Link";
+      return "Custom";
+    }
+
+    function getProfileSongInfo(profile) {
+      if (!profile) return { mode: "none", title: "No profile song", artist: "Silent profile", url: "", embedUrl: "", provider: "" };
+      if (profile.songId === "custom" && profile.customSong && profile.customSong.title) {
+        const parsed = parseSongUrl(profile.customSong.url || "");
+        return {
+          mode: "custom",
+          title: profile.customSong.title,
+          artist: profile.customSong.artist || providerLabel(parsed.provider || profile.customSong.provider),
+          url: parsed.valid ? parsed.url : "",
+          embedUrl: parsed.valid ? parsed.embedUrl : "",
+          provider: parsed.valid && parsed.provider ? parsed.provider : (profile.customSong.provider || "")
+        };
+      }
+      const preset = SONG_OPTIONS.find(s => s.id === profile.songId) || SONG_OPTIONS[0];
+      if (!preset || preset.id === "none") {
+        return { mode: "none", title: "No profile song", artist: "Tap Add Song to pick your track", url: "", embedUrl: "", provider: "" };
+      }
+      return { mode: "preset", id: preset.id, title: preset.title, artist: preset.artist, url: "", embedUrl: "", provider: "vibe" };
     }
 
     // Play synthesized preview chime for Profile Song
@@ -2792,7 +3032,8 @@
                   dirt: typeof publicProfile.dirt === "boolean" ? publicProfile.dirt : state.profile.dirt,
                   lookingBuddy: typeof publicProfile.lookingBuddy === "boolean" ? publicProfile.lookingBuddy : state.profile.lookingBuddy,
                   shareLocation: !!publicProfile.shareLocation,
-                  songId: publicProfile.songId || state.profile.songId
+                  songId: publicProfile.songId || state.profile.songId,
+                  customSong: publicProfile.customSong !== undefined ? publicProfile.customSong : state.profile.customSong
                 };
               }
               if (privateProfile) {
@@ -3934,6 +4175,14 @@
             </div>
             <div class="small" style="color:#cbd5e1;margin:5px 0;"><strong>Rig:</strong> ${esc(u.machine)}</div>
             <div class="small muted mb-2">${esc(u.bio)}</div>
+            ${(() => {
+              const s = getProfileSongInfo(u);
+              if (s.mode === "none") return "";
+              return `<div class="song-pill-mini">
+                <span class="song-pill-mini-text">&#9835; <strong>${esc(s.title)}</strong>${s.artist && s.artist !== "Custom" ? ` &middot; ${esc(s.artist)}` : ""}</span>
+                ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(providerLabel(s.provider))} &#8599;</a>` : `<span class="muted" style="font-size:10.5px;flex-shrink:0;">Vibe</span>`}
+              </div>`;
+            })()}
             <div class="row-between">
               <div class="tag-row" style="margin:0;">
                 ${u.terrain.map(t => `<span class="tag">${t}</span>`).join("")}
@@ -3950,7 +4199,7 @@
     // SCREEN: RIDER PROFILE (CREW-02 — matching uploaded mockups!)
     function renderProfile() {
       const p = state.profile;
-      const song = SONG_OPTIONS.find(s => s.id === p.songId) || SONG_OPTIONS[0];
+      const song = getProfileSongInfo(p);
       const avatarSrc = p.photoUrl || ASSETS.avatar;
       const activeUser = getActiveUser();
       return `
@@ -4008,16 +4257,29 @@
           <div class="switch ${p.shareLocation ? 'on' : ''}"></div>
         </div>
 
-        <button class="metal-row mb-2" id="btnProfileSong" type="button" style="width:100%;">
-          <span class="metal-row-left">
+        <div class="metal-card song-card ${song.mode === 'custom' ? 'has-custom' : ''}">
+          <div class="song-card-head">
             <span class="metal-row-icon">${ICONS.music}</span>
-            <span>
-              <div class="metal-row-label">Profile Song</div>
-              <div class="muted" style="font-style:normal;font-weight:600;">${esc(song.title)}</div>
-            </span>
-          </span>
-          <span class="metal-row-right">${ICONS.chevRight}</span>
-        </button>
+            <div class="song-card-meta">
+              <div class="row-between" style="gap:6px;">
+                <div class="song-card-title">${esc(song.title)}</div>
+                ${song.mode === "custom" ? `<span class="song-provider-badge ${esc(song.provider)}">${esc(providerLabel(song.provider))}</span>` : (song.mode === "preset" ? `<span class="song-provider-badge">Vibe</span>` : "")}
+              </div>
+              <div class="song-card-sub">Profile Song${song.artist ? ` &middot; ${esc(song.artist)}` : ""}</div>
+            </div>
+          </div>
+          <div class="song-actions">
+            ${song.mode === "custom" && song.embedUrl ? `<button class="demo-pill ${songEmbedOpen ? 'active-cobalt' : ''}" id="btnToggleSongEmbed" type="button">${songEmbedOpen ? '&#10005; Hide Player' : '&#9654; Play'}</button>` : ""}
+            ${song.mode === "preset" ? `<button class="demo-pill" id="btnPreviewPresetSong" type="button">&#9654; Preview</button>` : ""}
+            ${song.url ? `<a class="demo-pill" href="${esc(song.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>` : ""}
+            <button class="demo-pill active-cobalt" id="btnProfileSong" type="button" style="margin-left:auto;">${song.mode === "none" ? "+ Add Song" : "Add / Change"}</button>
+          </div>
+          ${song.mode === "custom" && song.embedUrl && songEmbedOpen ? `
+            <div class="song-embed-wrap ${esc(song.provider)}">
+              <iframe src="${esc(song.embedUrl)}" title="${esc(song.title)}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            </div>
+          ` : ""}
+        </div>
 
         <button class="metal-row mb-2" id="btnAccountRow" type="button" style="width:100%;">
           <span class="metal-row-left">
@@ -4843,36 +5105,156 @@
         };
       };
 
-      document.getElementById("btnProfileSong").onclick = () => {
+      const toggleEmbedBtn = document.getElementById("btnToggleSongEmbed");
+      if (toggleEmbedBtn) {
+        toggleEmbedBtn.onclick = () => {
+          songEmbedOpen = !songEmbedOpen;
+          render();
+        };
+      }
+      const previewPresetBtn = document.getElementById("btnPreviewPresetSong");
+      if (previewPresetBtn) {
+        previewPresetBtn.onclick = () => playSongPreview(state.profile.songId);
+      }
+
+      async function syncProfileSongToCloud() {
+        if (isFirebaseMode() && window.SXS_FIREBASE.getCurrentUser()) {
+          const c = state.profile.shareLocation ? getActiveCoords() : null;
+          await window.SXS_FIREBASE.savePublicProfile(state.profile, c).catch(() => {});
+        } else if (isSupabaseMode() && window.SXS_MAYDAY_BACKEND.getCurrentUser && window.SXS_MAYDAY_BACKEND.getCurrentUser()) {
+          await window.SXS_MAYDAY_BACKEND.saveProfileToCloud(state.profile).catch(() => {});
+        }
+      }
+
+      function openProfileSongModal(activeTab = "custom") {
+        const cur = state.profile.customSong || { title: "", artist: "", url: "", provider: "" };
+        const hasCustom = state.profile.songId === "custom" && !!(cur && cur.title);
         openModal(`
           <div class="modal-head">
-            <div class="modal-title">Choose Profile Song</div>
+            <div class="modal-title">Profile Song</div>
             <button class="icon-btn" id="mClose" type="button">${ICONS.close}</button>
           </div>
-          ${SONG_OPTIONS.map(s => `
-            <button class="metal-row mb-2" data-pick-song="${s.id}" type="button" style="width:100%;border-color:${state.profile.songId === s.id ? '#1d78ff' : 'rgba(255,255,255,0.14)'};">
-              <span class="metal-row-left">
-                <span class="metal-row-icon">${ICONS.music}</span>
-                <span>
-                  <div class="metal-row-label">${esc(s.title)}</div>
-                  <div class="muted" style="font-style:normal;font-weight:600;">${esc(s.artist)}</div>
+          <div class="grid-2 mb-2">
+            <button class="chip ${activeTab === 'custom' ? 'active' : ''}" id="songTabCustom" type="button">Add My Song</button>
+            <button class="chip ${activeTab === 'vibes' ? 'active' : ''}" id="songTabVibes" type="button">Built-in Vibes</button>
+          </div>
+          ${activeTab === "custom" ? `
+            <div class="field">
+              <label>Song Title *</label>
+              <input class="input" id="csTitle" maxlength="80" placeholder="e.g. Simple Man" value="${esc(cur.title || "")}" />
+            </div>
+            <div class="field">
+              <label>Artist (optional)</label>
+              <input class="input" id="csArtist" maxlength="80" placeholder="e.g. Lynyrd Skynyrd" value="${esc(cur.artist || "")}" />
+            </div>
+            <div class="field">
+              <label>Music Link (optional — Spotify, Apple Music, YouTube, SoundCloud)</label>
+              <input class="input" id="csUrl" type="url" maxlength="300" placeholder="https://open.spotify.com/track/..." value="${esc(cur.url || "")}" />
+              <div class="song-detect-note" id="csDetectNote">Paste a share link from Spotify, Apple Music, YouTube, or SoundCloud for a player or quick link.</div>
+            </div>
+            <button class="btn-primary mb-2" id="csSaveBtn" type="button">Save Profile Song</button>
+            ${hasCustom ? `<button class="btn-secondary mb-2" id="csRemoveBtn" type="button">Remove Song</button>` : ""}
+            <div class="small muted" style="text-align:center;">No audio upload needed — free &amp; links straight to official music apps.</div>
+          ` : `
+            ${SONG_OPTIONS.map(s => `
+              <button class="metal-row mb-2" data-pick-song="${s.id}" type="button" style="width:100%;border-color:${state.profile.songId === s.id ? '#1d78ff' : 'rgba(255,255,255,0.14)'};">
+                <span class="metal-row-left">
+                  <span class="metal-row-icon">${ICONS.music}</span>
+                  <span>
+                    <div class="metal-row-label">${esc(s.title)}</div>
+                    <div class="muted" style="font-style:normal;font-weight:600;">${esc(s.artist)}</div>
+                  </span>
                 </span>
-              </span>
-              <span class="metal-row-right">${state.profile.songId === s.id ? '<span class="live-tag">Selected</span>' : 'Tap'}</span>
-            </button>
-          `).join("")}
+                <span class="metal-row-right">${state.profile.songId === s.id ? '<span class="live-tag">Selected</span>' : 'Tap'}</span>
+              </button>
+            `).join("")}
+          `}
         `);
         document.getElementById("mClose").onclick = closeModal;
-        document.querySelectorAll("[data-pick-song]").forEach(b => {
-          b.onclick = () => {
-            state.profile.songId = b.dataset.pickSong;
+        document.getElementById("songTabCustom").onclick = () => openProfileSongModal("custom");
+        document.getElementById("songTabVibes").onclick = () => openProfileSongModal("vibes");
+
+        if (activeTab === "custom") {
+          const urlInput = document.getElementById("csUrl");
+          const detectNote = document.getElementById("csDetectNote");
+          const updateDetect = () => {
+            const val = urlInput.value.trim();
+            if (!val) {
+              detectNote.className = "song-detect-note";
+              detectNote.textContent = "Paste a share link from Spotify, Apple Music, YouTube, or SoundCloud for a player or quick link.";
+              return { valid: true, url: "", provider: "", embedUrl: "" };
+            }
+            const res = parseSongUrl(val);
+            if (!res.valid) {
+              detectNote.className = "song-detect-note err";
+              detectNote.textContent = res.error;
+              return res;
+            }
+            detectNote.className = "song-detect-note ok";
+            detectNote.textContent = res.embedUrl
+              ? `Detected: ${res.label} — inline player ready!`
+              : `Detected: ${res.label} — quick Open button ready!`;
+            return res;
+          };
+          urlInput.addEventListener("input", updateDetect);
+          updateDetect();
+
+          document.getElementById("csSaveBtn").onclick = async () => {
+            const title = document.getElementById("csTitle").value.trim();
+            const artist = document.getElementById("csArtist").value.trim();
+            if (!title) {
+              detectNote.className = "song-detect-note err";
+              detectNote.textContent = "Please enter a song title first.";
+              document.getElementById("csTitle").focus();
+              return;
+            }
+            const res = updateDetect();
+            if (!res.valid) return;
+            state.profile.songId = "custom";
+            state.profile.customSong = {
+              title: title.slice(0, 80),
+              artist: artist.slice(0, 80),
+              url: res.url || "",
+              provider: res.provider || ""
+            };
+            songEmbedOpen = false;
             saveState();
-            playSongPreview(state.profile.songId);
             closeModal();
             render();
+            await syncProfileSongToCloud();
+            showToast(`Profile song set: ${state.profile.customSong.title}`);
           };
-        });
-      };
+
+          const remBtn = document.getElementById("csRemoveBtn");
+          if (remBtn) {
+            remBtn.onclick = async () => {
+              state.profile.songId = "none";
+              state.profile.customSong = null;
+              songEmbedOpen = false;
+              saveState();
+              closeModal();
+              render();
+              await syncProfileSongToCloud();
+              showToast("Profile song removed");
+            };
+          }
+        } else {
+          document.querySelectorAll("[data-pick-song]").forEach(b => {
+            b.onclick = async () => {
+              state.profile.songId = b.dataset.pickSong;
+              state.profile.customSong = null;
+              songEmbedOpen = false;
+              saveState();
+              playSongPreview(state.profile.songId);
+              closeModal();
+              render();
+              await syncProfileSongToCloud();
+            };
+          });
+        }
+      }
+
+      document.getElementById("btnProfileSong").onclick = () => openProfileSongModal("custom");
 
       document.getElementById("btnEditProfile").onclick = () => {
         const p = state.profile;

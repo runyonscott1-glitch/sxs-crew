@@ -158,6 +158,24 @@
     return Math.round(Number(num) * 100) / 100;
   }
 
+  function sanitizeCustomSong(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const title = String(raw.title || "").trim().slice(0, 80);
+    if (!title) return null;
+    const artist = String(raw.artist || "").trim().slice(0, 80);
+    let safeUrl = "";
+    const candidate = String(raw.url || "").trim().slice(0, 300);
+    if (candidate) {
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol === "https:") safeUrl = parsed.toString().slice(0, 300);
+      } catch {}
+    }
+    const allowedProviders = ["spotify", "apple", "youtube", "soundcloud", "link", ""];
+    const provider = allowedProviders.includes(String(raw.provider || "")) ? String(raw.provider || "") : (safeUrl ? "link" : "");
+    return { title, artist, url: safeUrl, provider };
+  }
+
   window.SXS_FIREBASE = {
     getConfig() {
       return loadCfg();
@@ -295,6 +313,7 @@
         lookingBuddy: !!profile.lookingBuddy,
         shareLocation: shareLoc,
         songId: String(profile.songId || "throttle"),
+        customSong: sanitizeCustomSong(profile.customSong),
         updatedAt: s.serverTimestamp()
       };
       // Only attach coarse approximate coords when rider explicitly opts into location sharing!
@@ -362,6 +381,8 @@
             shareLocation: !!d.shareLocation,
             approxLat: d.shareLocation ? d.approxLat : undefined,
             approxLng: d.shareLocation ? d.approxLng : undefined,
+            songId: String(d.songId || "none"),
+            customSong: sanitizeCustomSong(d.customSong),
             invited: false
           });
         });
