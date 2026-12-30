@@ -134,6 +134,31 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
     }
 
+    // 8. PREMIER PARTNER LISTINGS — Publicly readable; admin-only writes via Firebase Console/Admin SDK
+    // Prevents any client from marking their own listing as Premier without founder approval.
+    match /premier_listings/{listingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 9. PREMIER PARTNER INQUIRIES — Write-only intake form; keeps business contact info private
+    match /premier_inquiries/{inquiryId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'businessName', 'area', 'type', 'contactPhone', 'contactEmail', 'note', 'status', 'createdAt'
+        ])
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() >= 1
+        && request.resource.data.businessName.size() <= 100
+        && request.resource.data.area is string
+        && request.resource.data.area.size() <= 80
+        && request.resource.data.type in ['stay', 'shops', 'fuel']
+        && (!request.resource.data.keys().hasAny(['contactPhone']) || (request.resource.data.contactPhone is string && request.resource.data.contactPhone.size() <= 40))
+        && (!request.resource.data.keys().hasAny(['contactEmail']) || (request.resource.data.contactEmail is string && request.resource.data.contactEmail.size() <= 120))
+        && (!request.resource.data.keys().hasAny(['note']) || (request.resource.data.note is string && request.resource.data.note.size() <= 400))
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if false;
+    }
+
     // Default deny everything else
     match /{document=**} {
       allow read, write: if false;

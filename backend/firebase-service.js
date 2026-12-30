@@ -755,6 +755,60 @@
         likes: Math.max(0, Number(nextLikes) || 0),
         updatedAt: s.serverTimestamp()
       });
+    },
+
+    // --- Premier Partners (admin-approved in Firebase Console; no paid billing enabled) ---
+    async subscribePremierListings(cb) {
+      const { sdk: s, db } = await ensureSdk();
+      const q = s.query(
+        s.collection(db, "premier_listings"),
+        s.where("active", "==", true),
+        s.limit(100)
+      );
+      const unsub = s.onSnapshot(q, (snap) => {
+        const list = [];
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (!d || !d.area || !d.type || !d.name) return;
+          list.push({
+            id: docSnap.id,
+            area: String(d.area).trim(),
+            type: String(d.type).trim(),
+            name: String(d.name).trim(),
+            active: !!d.active,
+            label: d.label ? String(d.label).trim().slice(0, 40) : "Premier Partner"
+          });
+        });
+        cb(list);
+      }, () => {});
+      unsubs.push(unsub);
+      return unsub;
+    },
+
+    async submitPremierInquiry(inquiry) {
+      const { sdk: s, db } = await ensureSdk();
+      const businessName = String((inquiry && inquiry.businessName) || "").trim().slice(0, 100);
+      if (!businessName) throw new Error("Enter your business name.");
+      const allowedTypes = ["stay", "shops", "fuel"];
+      const type = allowedTypes.includes(String(inquiry.type || "")) ? String(inquiry.type) : "shops";
+      const area = String(inquiry.area || "Oregon Dunes").trim().slice(0, 80);
+      const contactPhone = String(inquiry.contactPhone || "").trim().slice(0, 40);
+      const contactEmail = String(inquiry.contactEmail || "").trim().slice(0, 120);
+      const note = String(inquiry.note || "").trim().slice(0, 400);
+      if (!contactPhone && !contactEmail) {
+        throw new Error("Enter a phone number or email so SXS CREW can reach you.");
+      }
+      const ref = await s.addDoc(s.collection(db, "premier_inquiries"), {
+        businessName,
+        area,
+        type,
+        contactPhone,
+        contactEmail,
+        note,
+        status: "new",
+        createdAt: s.serverTimestamp()
+      });
+      return ref.id;
     }
   };
 })();
