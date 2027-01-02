@@ -789,7 +789,7 @@
       const { sdk: s, db } = await ensureSdk();
       const businessName = String((inquiry && inquiry.businessName) || "").trim().slice(0, 100);
       if (!businessName) throw new Error("Enter your business name.");
-      const allowedTypes = ["stay", "shops", "fuel"];
+      const allowedTypes = ["stay", "food", "shops", "fuel"];
       const type = allowedTypes.includes(String(inquiry.type || "")) ? String(inquiry.type) : "shops";
       const area = String(inquiry.area || "Oregon Dunes").trim().slice(0, 80);
       const contactPhone = String(inquiry.contactPhone || "").trim().slice(0, 40);

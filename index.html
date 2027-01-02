@@ -797,9 +797,9 @@
     /* Bottom Navigation Bar */
     .bottom-nav {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 2px;
-      padding: 7px 6px 10px;
+      padding: 7px 4px 10px;
       background: linear-gradient(180deg, #131820 0%, #090c11 100%);
       border-top: 1px solid rgba(255, 255, 255, 0.14);
       flex-shrink: 0;
@@ -816,8 +816,9 @@
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
       transition: color 0.15s ease, background 0.15s ease;
     }
@@ -2105,6 +2106,7 @@
       siren: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21h14"/><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>`,
       home: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>`,
       bed: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>`,
+      food: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
       fuel: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>`,
       wrench: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
       users: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
@@ -2142,6 +2144,11 @@
           { name: "Horsfall OHV & Beach Campgrounds", dist: "Horsfall Rd", phone: "(877) 444-6777", tags: ["Direct Dune Access", "Big Rigs OK", "OHV Staging"], note: "Horsfall Beach Rd, North Bend, OR — Forest Service OHV campgrounds & sand camping just north of North Bend." },
           { name: "Hauser Sand Camping (USFS)", dist: "Sandy Way", phone: "(541) 271-6000", tags: ["Direct on Sand", "Dispersed OHV", "25 Sites"], note: "Primitive camping directly on the sand (bring portable toilet, water & fire pan). OHV curfew midnight–6a." }
         ],
+        food: [
+          { name: "Osprey Point Pub 'n Pizza", dist: "Lakeside", phone: "(541) 759-2801", hours: "Daily 12p–10p", tags: ["Pizza & Pub", "Lake Deck", "Takeout"], note: "1505 North Lake Rd, Lakeside, OR — Full-service pub & pizza overlooking Tenmile Lake; deck welcomes families." },
+          { name: "Bedrock's On The Bay", dist: "Winchester Bay", phone: "(541) 271-2431", hours: "Daily 8a–7p", tags: ["Pizza & Drafts", "Waterfront Deck"], note: "105 Coho Point Loop, Winchester Bay, OR 97467 — Pizza, drafts & Salmon Harbor views (dog-friendly outdoor tables)." },
+          { name: "Hilltop House Restaurant & Lounge", dist: "North Bend", phone: "(541) 756-4160", hours: "Wed–Sun 4p–8:30p", tags: ["Dinner & Lounge", "Near Dunes"], note: "93405 Willsey Ln, North Bend, OR — Classic dinner & lounge near Horsfall / Riley Ranch (closed Mon–Tue)." }
+        ],
         fuel: [
           { name: "SandDunes Performance Fuels / Sinclair", dist: "Lakeside", phone: "(541) 759-1055", hours: "Daily 7a–9p · 24h pumps", grade: "Plus Non-Eth", tags: ["Ethanol-Free", "Propane", "C-Store"], note: "72327 Oregon Coast Hwy, Lakeside, OR 97449 — Plus ethanol-free gas, 24-hour fueling, propane & restrooms right along Hwy 101." },
           { name: "Tyree Oil — North Bend Terminal", dist: "North Bend", phone: "(541) 687-0076", hours: "M–F 8a–5p", grade: "Race / Non-Eth", tags: ["Renegade 110/114", "Call Ahead"], note: "341 Newmark St, North Bend, OR 97459 — Commercial fuel distributor carrying non-ethanol & Renegade race fuel drums (call ahead for availability)." },
@@ -2168,6 +2175,12 @@
           { name: "Riley Ranch County Park", dist: "Hwy 101 MP 227", phone: "(541) 756-1687", tags: ["Direct Dune Access", "Water/Electric", "92 Sites"], note: "93507 Riley Ranch Ln, North Bend, OR 97459 — Coos County park with direct dune access, showers & cabins." },
           { name: "Spinreel Campground (USFS)", dist: "Spinreel Rd", phone: "(541) 271-6000", tags: ["Direct Dune Access", "OHV & Beach"], note: "Spinreel Rd, North Bend, OR — Forest Service campground with direct dune & beach access." }
         ],
+        food: [
+          { name: "Timbers Café (Ko-Kwel Casino)", dist: "North Bend", phone: "(541) 756-8800", hours: "Sun–Th 6a–11p · F–Sa 6a–12a", tags: ["All-Day Breakfast", "Burgers & Pizza"], note: "3201 Tremont Ave, North Bend, OR 97459 — Inside Ko-Kwel Casino Resort; early breakfast, espresso, burgers & brick-oven pizza." },
+          { name: "7 Devils Brewery & Public House", dist: "Coos Bay", phone: "(541) 808-3738", hours: "Mon & Wed–Sun 11a–9p", tags: ["Brewpub", "Burgers & Craft Beer"], note: "247 S 2nd St, Coos Bay, OR 97420 — Popular local pub house & craft beers (closed Tuesdays)." },
+          { name: "SharkBite's Seafood Cafe", dist: "Coos Bay", phone: "(541) 269-7475", hours: "Mon–Sat 11a–8:30p", tags: ["Seafood", "Chowder & Tacos"], note: "242 S Broadway, Coos Bay, OR 97420 — Casual seafood cafe right in downtown Coos Bay (closed Sundays)." },
+          { name: "Hilltop House Restaurant & Lounge", dist: "North Bend", phone: "(541) 756-4160", hours: "Wed–Sun 4p–8:30p", tags: ["Dinner & Lounge", "Near Dunes"], note: "93405 Willsey Ln, North Bend, OR — Classic dinner spot & lounge north of town (closed Mon–Tue)." }
+        ],
         fuel: [
           { name: "Tyree Oil — North Bend Terminal", dist: "North Bend", phone: "(541) 687-0076", hours: "M–F 8a–5p", grade: "Race / Non-Eth", tags: ["Renegade 110/114", "Non-Ethanol"], note: "341 Newmark St, North Bend, OR 97459 — Non-ethanol fuel & Renegade 110/114 race gas distributor (call ahead for drum/cardlock access)." },
           { name: "Carson Cardlock Pacific Pride", dist: "North Bend / Coos Bay", hours: "24/7 Cardlock", grade: "Cardlock 24/7", tags: ["Fleet Card Req", "3 Locations"], note: "612 California Ave, North Bend, OR 97459 — Also at 1655 US Hwy 101 & 1670 Ocean Blvd NW, Coos Bay. Requires Pacific Pride/fleet card." },
@@ -2190,6 +2203,11 @@
           { name: "Umpqua Dunes RV Park", dist: "Winchester Bay", phone: "(541) 957-7001", tags: ["Direct Dune Access", "Full Hookup", "Cabins & Store"], note: "1 Umpqua Dunes Way, Winchester Bay, OR 97467 (formerly Discovery Point) — Douglas County park with direct OHV sand access, clear gas, OHV parts & cabins." },
           { name: "Umpqua Beach #2 & #3 Sand Camping", dist: "South Jetty", phone: "(541) 271-6000", tags: ["Direct Dune Access", "Sand Camping", "USFS"], note: "USFS sand camping & staging with direct access to Oregon's tallest dunes. Dan Van Slyke OHV staging nearby." },
           { name: "Windy Cove A RV Park & Campground", dist: "Salmon Harbor", phone: "(541) 271-5634", tags: ["Harbor Stay", "OHV Nearby"], note: "380 Salmon Harbor Dr, Winchester Bay, OR — Douglas County park right by Salmon Harbor Marina." }
+        ],
+        food: [
+          { name: "Bedrock's On The Bay", dist: "Salmon Harbor", phone: "(541) 271-2431", hours: "Daily 8a–7p", tags: ["Pizza & Drafts", "Waterfront", "Dog-Friendly"], note: "105 Coho Point Loop, Winchester Bay, OR 97467 — Bayfront pizza, drafts & outdoor tables overlooking Salmon Harbor." },
+          { name: "Double \"D\" On The Rocks", dist: "Beach Blvd", phone: "(541) 271-4242", hours: "Daily 12p–10p", tags: ["Lunch & Dinner", "Bar & Drinks"], note: "460 Beach Blvd, Winchester Bay, OR 97467 — Casual burgers, pub food & drinks right in Winchester Bay." },
+          { name: "Griff's On the Bay Restaurant", dist: "Bayfront Loop", phone: "(541) 361-6124", hours: "Th/Sa–M 11a–7p · Fr 11a–3p", tags: ["Seafood", "Bay Deck"], note: "142 Bayfront Loop, Winchester Bay, OR 97467 — Family-run seafood with back deck over the water (closed Tue–Wed; alt: 541-271-2512)." }
         ],
         fuel: [
           { name: "Winchester Beach Plaza", dist: "Umpqua Dunes", phone: "(541) 361-6264", hours: "Call for hrs", grade: "Clear Gas", tags: ["At the Dunes", "Propane", "OHV Parts"], note: "264 Umpqua Dunes Way, Winchester Bay, OR 97467 — Clear gas, propane, ATV/OHV parts, pizza & laundromat right next to Umpqua Dunes RV Park." },
@@ -2215,6 +2233,11 @@
           { name: "Siltcoos Sand Camping (USFS)", dist: "Siltcoos", phone: "(541) 271-6000", tags: ["Direct on Sand", "OHV Access", "Recreation.gov"], note: "Camp directly on the sand off Siltcoos Beach Access Rd via Driftwood II corridor (OHV curfew 10p–6a)." },
           { name: "Waxmyrtle Campground (USFS)", dist: "Siltcoos", phone: "(541) 271-6000", tags: ["Seasonal", "Flush Toilets", "Near Dunes"], note: "Forested Siuslaw NF campground near Driftwood II & Siltcoos River — check Recreation.gov for seasonal dates." }
         ],
+        food: [
+          { name: "Mo's Restaurant — Old Town", dist: "Old Town Bay St", phone: "(541) 997-2185", hours: "Call for seasonal hrs", tags: ["Seafood & Chowder", "Riverfront"], note: "1436 Bay St, Florence, OR 97439 — Classic Oregon Coast clam chowder & fish & chips on the Siuslaw River." },
+          { name: "Homegrown Public House", dist: "Old Town", phone: "(541) 997-4886", hours: "Su–Th 12p–7p · F–Sa 12p–8p", tags: ["Brewpub", "Family-Friendly", "Patio"], note: "294 Laurel St, Florence, OR 97439 — Casual, locally sourced seasonal fare with a dog-friendly patio." },
+          { name: "Nosh Eatery", dist: "Old Town Bay St", phone: "(541) 997-5899", hours: "Call for hrs", tags: ["Casual Dining", "Old Town"], note: "1269 Bay St, Florence, OR 97439 — Easy bite in Old Town minutes north of South Jetty & Siltcoos." }
+        ],
         fuel: [
           { name: "Sinclair Gas Station — Florence", dist: "Hwy 101", phone: "(541) 590-3627", hours: "Open 24 hrs", grade: "Prem Non-Eth", tags: ["Ethanol-Free", "24/7 Open"], note: "85039 Oregon Coast Hwy, Florence, OR — Carries Premium Ethanol-Free right on Hwy 101 south of town." },
           { name: "Carson CFN Cardlock — Florence", dist: "Florence", hours: "Cardlock Access", grade: "CFN Cardlock", tags: ["Fleet Card Req", "Call Ahead"], note: "1839 Oregon Coast Hwy, Florence, OR — Commercial CFN cardlock fueling (fleet fuel card required)." }
@@ -2237,6 +2260,11 @@
           { name: "Emigrant Lake County Park", dist: "Ashland", phone: "(541) 774-8183", tags: ["Lakefront Camp", "Rogue Valley"], note: "5505 OR-66, Ashland, OR — County campground (no sand dunes on-site; see coast hubs for direct dune access)." },
           { name: "Nearest Dune Access: Horsfall / Riley Ranch", dist: "~2.5 hrs W", phone: "(541) 756-1687", tags: ["Direct Dune Access", "Oregon Dunes"], note: "No dunes in Medford — head west via Hwy 42 / 101 to North Bend for direct sand-dune OHV camping." }
         ],
+        food: [
+          { name: "Kaleidoscope Pizzeria & Pub", dist: "Crater Lake Hwy", phone: "(541) 779-7787", hours: "Su–Th 11a–8p · F–Sa 11a–9p", tags: ["Pizza & Pub", "Local Favorite"], note: "3084 Crater Lake Hwy, Medford, OR 97504 — Popular pizza & pub right along Crater Lake Hwy near the powersports dealers." },
+          { name: "Jaspers Café", dist: "N Pacific Hwy", phone: "(541) 776-5307", hours: "M–Th 11a–7p · F–Sa 11a–8p", tags: ["Burgers & Fries", "I-5 Staging"], note: "2739 N Pacific Hwy, Medford, OR 97501 — Big local burger spot convenient to Central Point / I-5 (Sun 11a–6p)." },
+          { name: "Common Block Brewing Company", dist: "Downtown Medford", phone: "(541) 326-2277", hours: "Daily 11a–9p", tags: ["Brewpub", "Group Dining"], note: "315 E 5th St, Medford, OR 97501 — Craft beer, burgers & casual crew seating." }
+        ],
         fuel: [
           { name: "Mobil — N Riverside Ave", dist: "Medford", phone: "(541) 772-3299", hours: "M–Sa 7a–9p · Su 8a–8p", grade: "Prem Non-Eth", tags: ["Ethanol-Free*", "Pay at Pump"], note: "1503 N Riverside Ave, Medford, OR 97501 — Reported ethanol-free premium & regular diesel (*call ahead to confirm pump stock)." },
           { name: "Tyree Oil — Medford", dist: "South Medford", phone: "(541) 687-0076", hours: "M–F 7a–4p", grade: "Race / Non-Eth", tags: ["Renegade 110/114", "Call Ahead"], note: "20 E South Stage Rd, Medford, OR 97501 — Bulk distributor for non-ethanol & Renegade race fuel drums." }
@@ -2257,6 +2285,11 @@
           { name: "Umpqua Dunes RV Park", dist: "Winchester Bay", phone: "(541) 957-7001", tags: ["Direct Dune Access", "Full Hookup", "Store & Gas"], note: "1 Umpqua Dunes Way, Winchester Bay, OR 97467 — Direct OHV sand access minutes south of Reedsport." },
           { name: "Umpqua Sand Camping (USFS)", dist: "Reedsport", phone: "(541) 271-6000", tags: ["Direct on Sand", "OHV Staging"], note: "855 US-101, Reedsport, OR — Sand camping & staging access for the Umpqua / Middle Dunes." },
           { name: "Umpqua Lighthouse State Park", dist: "Reedsport", phone: "(800) 551-6949", tags: ["Yurts & RV", "Near Dunes"], note: "Scenic basecamp near Winchester Bay bowls (stage OHVs at nearby Umpqua Dunes / Beach #2–#3)." }
+        ],
+        food: [
+          { name: "Harbor Light Restaurant", dist: "Hwy 101 & 38", phone: "(541) 271-3848", hours: "Call for hrs", tags: ["Family Dining", "Coastal Classics"], note: "960 Hwy 101 S, Reedsport, OR 97467 — Local staple at the corner of Hwy 101 & 38 serving burgers, seafood & hearty meals." },
+          { name: "Big Fish Cafe & Dinner House", dist: "Riverfront Way", phone: "(541) 361-6331", hours: "Tue–Sat 4p–8p", tags: ["Seafood", "Casual Dinner"], note: "345 Riverfront Way, Reedsport, OR 97467 — Family-friendly spot for fish & chips, shrimp & casual dinners." },
+          { name: "Oregon Coast Pizzeria", dist: "Winchester Ave", phone: "(541) 271-4100", hours: "Daily 11a–8p", tags: ["Pizza", "Quick Pickup"], note: "2165 Winchester Ave, Reedsport, OR 97467 — Easy hot pizza stop between the dunes and camp." }
         ],
         fuel: [
           { name: "Sinclair Gas Station — Reedsport", dist: "Hwy 101", phone: "(541) 271-1222", hours: "Daily 5:30a–9p", grade: "Hwy 101 Fuel", tags: ["C-Store", "Trailer Stop"], note: "1575 Oregon Coast Hwy, Reedsport, OR — Main Hwy 101 refueling stop right north of Winchester Bay." },
@@ -2281,6 +2314,12 @@
           { name: "East Dunes Campground (USFS)", dist: "Sand Lake", phone: "(503) 392-5100", tags: ["Direct Dune Access", "61 Sites", "Reserve 40–61"], note: "Edge of Sand Lake Rec Area — direct dune & beach access. Reserve sites 40–61 early (Hebo Ranger info)." },
           { name: "West Winds Campground (USFS)", dist: "Galloway Rd", phone: "(503) 392-5100", tags: ["Direct Dune Access", "First-Come Sites"], note: "Galloway Rd, Cloverdale, OR — Additional Sand Lake OHV camping when Sandbeach fills up." }
         ],
+        food: [
+          { name: "Pelican Brewing — Pacific City", dist: "Pacific City · S", phone: "(503) 965-7007", hours: "M–F 11a–9p · Sa–Su 10:30a–9p", tags: ["Beachfront Brewpub", "Burgers & Beer"], note: "33180 Cape Kiwanda Dr, Pacific City, OR 97135 — Iconic beachfront pub & restaurant minutes south of Sand Lake." },
+          { name: "Doryland Pizza", dist: "Pacific City · S", phone: "(503) 965-6299", hours: "M/W/Th 3p–8p · F–Su 12p–8p", tags: ["Pizza & Salads", "Takeout"], note: "33315-A Cape Kiwanda Dr, Pacific City, OR 97135 — Easy post-ride pizza & salads (closed Tuesdays)." },
+          { name: "Sportsman's Pub-n-Grub", dist: "Pacific City · S", phone: "(503) 965-9991", hours: "Su–Th 11a–10p · F–Sa 11a–12a", tags: ["Pub & Grill", "Open Late"], note: "34975 Brooten Rd, Pacific City, OR 97135 — Laid-back burgers, seafood & cold drinks open late weekends." },
+          { name: "Stimulus Coffee + Bakery", dist: "Pacific City · S", phone: "(503) 965-4661", hours: "Su–Th 7a–3p · F–Sa 7a–4p", tags: ["Breakfast & Coffee", "To-Go"], note: "33105 Cape Kiwanda Dr, Pacific City, OR 97135 — Fresh bagels, pastries, sandwiches & coffee before hitting the dunes." }
+        ],
         fuel: [
           { name: "Sandlake Grocery, Gas & ATV", dist: "Cloverdale", phone: "(503) 965-6152", hours: "Daily 7a–5p", grade: "Non-Eth / Race", tags: ["Air Station", "ATV Parts", "Permits"], note: "20960 Sandlake Rd, Cloverdale, OR 97112 — Non-ethanol & race gas, air station, OHV permits & repair parts right near the dunes." },
           { name: "Tillamook Farmers' Co-op", dist: "Tillamook · N", phone: "(503) 842-4457", hours: "Call for hrs", grade: "Non-Ethanol", tags: ["Ethanol-Free", "Jerry Cans"], note: "Tillamook, OR 97141 — Carries non-ethanol fuel; call ahead to confirm hours & octane before hauling down Sandlake Rd." }
@@ -2300,6 +2339,12 @@
           { name: "Idaho Dunes RV Park", dist: "E 500 Rd N", phone: "(208) 624-3275", tags: ["Direct Dune Access", "50-Amp Hookups", "70 ft Pull-Through"], note: "1695 E 500 Rd N, St. Anthony, ID — 69 RV sites, 25 acres dry camp, showers, store & direct dune entry." },
           { name: "Egin Lakes Campground (BLM)", dist: "E 500 N", tags: ["Direct Dune Access", "Day-Use & Camp", "Recreation.gov"], note: "1525 E 500 N, St. Anthony, ID — BLM staging right on the sand near Choke Cherry Hill. Reserve via Recreation.gov." },
           { name: "Sand Hills RV Resort", dist: "Red Rd", phone: "(208) 357-6235", tags: ["Direct Dune Access", "RV Sites"], note: "865 Red Rd, St. Anthony, ID — Surrounded by the St. Anthony Dunes with quick sand access." }
+        ],
+        food: [
+          { name: "Big J's Pizza & Burgers", dist: "N Bridge St", phone: "(208) 624-3969", hours: "Mon–Sat 11a–9p", tags: ["Burgers & Pizza", "Family Spot"], note: "245 N Bridge St, St. Anthony, ID 83445 — Local favorite for burgers, pizza & shakes after a day on the sand (closed Sun)." },
+          { name: "El Jaliciense", dist: "Bridge St", phone: "(208) 624-1124", hours: "Su–Th 8a–9p · F–Sa 8a–10p", tags: ["Mexican", "Breakfast & Dinner"], note: "119 Bridge St, St. Anthony, ID 83445 — Open early for breakfast and late after riding." },
+          { name: "Silver Horseshoe Inn Steakhouse", dist: "N Bridge St", phone: "(208) 624-2400", hours: "Daily 7a–10p", tags: ["Steakhouse", "Open Daily"], note: "22 N Bridge St, St. Anthony, ID 83445 — Sit-down steaks & hearty dining right in town." },
+          { name: "Fong's Cafe", dist: "E Yellowstone Hwy", phone: "(208) 624-6000", hours: "Mon–Sat 11:30a–8p", tags: ["Chinese", "Takeout"], note: "215 E Yellowstone Hwy, St. Anthony, ID 83445 — Quick Chinese takeout off Yellowstone Hwy (closed Sun)." }
         ],
         fuel: [
           { name: "Maverik #534 — St. Anthony", dist: "S Bridge St", phone: "(208) 425-1675", hours: "Open 24 hrs", grade: "Ethanol-Free", tags: ["24/7 Open", "C-Store"], note: "310 S Bridge St, St. Anthony, ID 83445 — 24-hour Maverik carrying ethanol-free fuel on the way out to Egin Lakes." }
@@ -2322,6 +2367,11 @@
           { name: "Roadrunner Campground (BLM)", dist: "Gecko Rd · 5.8 mi", phone: "(760) 344-3919", tags: ["Direct Dune Access", "Toy Haulers", "Hard-Surface"], note: "Loop at end of Gecko Rd off Hwy 78 — direct access to bowls (permit required)." },
           { name: "Buttercup Valley & Gordons Well", dist: "Off I-8 South", phone: "(760) 344-3919", tags: ["Direct Dune Access", "Open Sand Camp"], note: "South-end dry camping with direct dune access (note: Cement Flats closed to camping through Feb 2028)." }
         ],
+        food: [
+          { name: "Johnny's Burritos — Brawley", dist: "Brawley", phone: "(760) 344-0961", hours: "Call for hrs", tags: ["Mexican", "Burritos & Tacos"], note: "490 D St, Brawley, CA 92227 — Family-run since 1963; carne asada burritos & tacos on your way to/from Glamis." },
+          { name: "Inferno", dist: "Main St · Brawley", phone: "(760) 344-7744", hours: "Call for hrs", tags: ["Burgers & Pizza", "Sit-Down"], note: "505 Main St, Brawley, CA 92227 — American burgers, pizza & salads right on Main St." },
+          { name: "Stockmen's Club of Imperial Valley", dist: "Brawley", phone: "(760) 344-2650", hours: "Mon–Fri 11a–7p", tags: ["Steaks & Lunch", "Local Classic"], note: "275 Marjorie Ave, Brawley, CA 92227 — Hearty Imperial Valley steaks & lunches (closed weekends)." }
+        ],
         fuel: [
           { name: "Glamis Dunes Storage", dist: "Vendor Row", phone: "(760) 351-1301", hours: "Daily 9a–4p", grade: "91 / Race Fuel", tags: ["5-Gal Cans", "Propane", "RV Dump"], note: "5379 E US Hwy 78, Brawley, CA 92227 — Across from Glamis Beach Store; 91 gas, race fuel, 5-gal canisters & propane (8a–5p)." },
           { name: "Pilot Travel Center #1132", dist: "Brawley", phone: "(760) 344-3695", hours: "Open 24 hrs", grade: "24/7 Highway", tags: ["Big Rigs OK", "Diesel"], note: "234 Ben Hulse Hwy, Brawley, CA 92227 — 24/7 pull-through lanes at CA-111 & CA-78 before heading into the dunes." },
@@ -2340,6 +2390,12 @@
         vhf: "CH 7 · 462.7125 MHz",
         stays: [
           { name: "Sand Flats Recreation Area", dist: "Sand Flats Rd", phone: "(435) 259-2444", tags: ["Direct OHV Trailhead", "Dry Camp", "Slickrock"], note: "Sand Flats Rd, Moab, UT — Right at Hell's Revenge & Fins & Things trailheads (red rock OHV trails, not sand dunes)." }
+        ],
+        food: [
+          { name: "Moab Brewery", dist: "S Main St", phone: "(435) 259-6333", hours: "Daily 11a–8p", tags: ["Brewpub", "Burgers & Beer"], note: "686 S Main St, Moab, UT 84532 — Hearty pub food, burgers & craft beer right on south Main St." },
+          { name: "Spitfire Smokehouse + Taps", dist: "Downtown", phone: "(435) 259-2654", hours: "M–Th 4p–8p · F–Su 11a–8p", tags: ["Smoked BBQ", "Taps"], note: "2 S 100 W, Moab, UT 84532 — Smoked meats & southern sides after a day on the red rock." },
+          { name: "Miguel's Baja Grill", dist: "N Main St", phone: "(435) 259-6546", hours: "Daily 5p–9p", tags: ["Baja Mexican", "Dinner"], note: "51 N Main St, Moab, UT 84532 — Popular Baja Mexican dinner spot in downtown Moab." },
+          { name: "Pasta Jay's", dist: "S Main St", phone: "(435) 259-2900", hours: "Su–Th 11a–9p · F–Sa 11a–10p", tags: ["Italian & Pizza", "Family Spot"], note: "4 S Main St, Moab, UT 84532 — Generous pasta & pizza portions for hungry crews." }
         ],
         fuel: [
           { name: "Maverik #238 — N Main", dist: "North Moab", phone: "(435) 355-3463", hours: "Open 24 hrs", grade: "Ethanol-Free*", tags: ["24/7 Open", "Propane", "Air"], note: "435 N Main St, Moab, UT 84532 — Major 24-hour Moab hub (*call to confirm current ethanol-free pump availability)." },
@@ -2423,6 +2479,7 @@
         dirt: false,
         lookingBuddy: true,
         shareLocation: false,
+        newMemberRevAlert: false,
         songId: "throttle",
         customSong: null,
         photoUrl: ""
@@ -2812,6 +2869,109 @@
         showToast(`Playing preview: ${song.title}`);
       } catch {
         showToast(`Selected: ${song.title}`);
+      }
+    }
+
+    // Synthesize a punchy SxS double-blip engine rev (zero external audio files, works offline)
+    function playEngineRev(force = false) {
+      if (!force && !(state.profile && state.profile.newMemberRevAlert)) return false;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        audioCtx = audioCtx || new AC();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        const t0 = audioCtx.currentTime;
+        const dur = 1.15;
+
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(0.001, t0);
+        master.gain.linearRampToValueAtTime(0.32, t0 + 0.06);
+        master.gain.setValueAtTime(0.28, t0 + 0.85);
+        master.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        master.connect(audioCtx.destination);
+
+        // Low-pass filter for warm exhaust growl
+        const lpf = audioCtx.createBiquadFilter();
+        lpf.type = "lowpass";
+        lpf.frequency.setValueAtTime(340, t0);
+        lpf.frequency.exponentialRampToValueAtTime(1450, t0 + 0.28);
+        lpf.frequency.exponentialRampToValueAtTime(420, t0 + 0.44);
+        lpf.frequency.exponentialRampToValueAtTime(1750, t0 + 0.68);
+        lpf.frequency.exponentialRampToValueAtTime(280, t0 + dur);
+        lpf.Q.value = 3.2;
+        lpf.connect(master);
+
+        // Twin oscillators (fundamental + detuned growl harmonic)
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        osc1.type = "sawtooth";
+        osc2.type = "square";
+
+        const g1 = audioCtx.createGain();
+        const g2 = audioCtx.createGain();
+        g1.gain.value = 0.58;
+        g2.gain.value = 0.22;
+
+        // Throttle blip curve: idle -> rev 1 -> lift -> bigger rev 2 -> drop back down
+        const curve = [
+          [0.00, 56],
+          [0.24, 185],
+          [0.42, 92],
+          [0.68, 232],
+          [0.92, 76],
+          [1.15, 52]
+        ];
+        curve.forEach(([dt, hz], idx) => {
+          if (idx === 0) {
+            osc1.frequency.setValueAtTime(hz, t0);
+            osc2.frequency.setValueAtTime(hz * 1.49, t0);
+          } else {
+            osc1.frequency.exponentialRampToValueAtTime(hz, t0 + dt);
+            osc2.frequency.exponentialRampToValueAtTime(hz * 1.49, t0 + dt);
+          }
+        });
+
+        osc1.connect(g1); g1.connect(lpf);
+        osc2.connect(g2); g2.connect(lpf);
+
+        // Subtle exhaust rasp noise layer
+        const bufSize = Math.floor(audioCtx.sampleRate * dur);
+        const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(220, t0);
+        bp.frequency.exponentialRampToValueAtTime(680, t0 + 0.68);
+        bp.frequency.exponentialRampToValueAtTime(180, t0 + dur);
+        bp.Q.value = 1.6;
+        const ng = audioCtx.createGain();
+        ng.gain.value = 0.25;
+        noise.connect(bp); bp.connect(ng); ng.connect(lpf);
+
+        osc1.start(t0); osc2.start(t0); noise.start(t0);
+        osc1.stop(t0 + dur + 0.02);
+        osc2.stop(t0 + dur + 0.02);
+        noise.stop(t0 + dur + 0.02);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    let knownCrewRiderIds = null;
+    function notifyNewCrewMember(rider) {
+      if (!rider) return;
+      const name = rider.name || "A new rider";
+      if (state.profile && state.profile.newMemberRevAlert) {
+        playEngineRev(false);
+        showToast(`BRRRAP! ${name} just joined SXS CREW!`);
+      } else {
+        showToast(`New rider joined: ${name}`);
       }
     }
 
@@ -3287,6 +3447,14 @@
             } catch {}
             window.SXS_FIREBASE.subscribeCrewRiders((riders) => {
               if (riders && riders.length) {
+                const myUid = window.SXS_FIREBASE.getCurrentUser() ? window.SXS_FIREBASE.getCurrentUser().uid : null;
+                if (knownCrewRiderIds === null) {
+                  knownCrewRiderIds = new Set(riders.map(r => r.id));
+                } else {
+                  const newlyJoined = riders.find(r => !knownCrewRiderIds.has(r.id) && r.id !== myUid);
+                  riders.forEach(r => knownCrewRiderIds.add(r.id));
+                  if (newlyJoined) notifyNewCrewMember(newlyJoined);
+                }
                 const locals = state.riders.filter(x => !x._cloud);
                 state.riders = [...riders, ...locals];
                 if (state.screen === "riders" || state.screen === "home") render();
@@ -3339,7 +3507,7 @@
               }
             });
             cloudPremierListings = next;
-            if (["stay", "shops", "fuel"].includes(state.screen)) render();
+            if (["stay", "food", "shops", "fuel"].includes(state.screen)) render();
           });
         }
       } catch (err) {
@@ -3722,6 +3890,7 @@
         sxsMonth: "SXS of the Month",
         feed: "Community Feed",
         stay: "Where to Stay",
+        food: "Food Nearby",
         fuel: "Non-Ethanol Gas",
         shops: "Local SXS Shops"
       };
@@ -3767,13 +3936,16 @@
     // Render bottom nav
     function renderBottomNav() {
       const nav = document.getElementById("bottomNav");
-      const active = ["home", "stay", "fuel", "shops"].includes(state.screen) ? state.screen : "home";
+      const active = ["home", "stay", "food", "fuel", "shops"].includes(state.screen) ? state.screen : "home";
       nav.innerHTML = `
         <button class="nav-item ${active === 'home' ? 'active' : ''}" data-go="home" type="button">
           ${ICONS.home}<span>Home</span>
         </button>
         <button class="nav-item ${active === 'stay' ? 'active' : ''}" data-go="stay" type="button">
           ${ICONS.bed}<span>Stay</span>
+        </button>
+        <button class="nav-item ${active === 'food' ? 'active' : ''}" data-go="food" type="button">
+          ${ICONS.food}<span>Food</span>
         </button>
         <button class="nav-item ${active === 'fuel' ? 'active' : ''}" data-go="fuel" type="button">
           ${ICONS.fuel}<span>Fuel</span>
@@ -4403,6 +4575,7 @@
     // SCREEN: LOOKING FOR RIDERS
     function renderRiders() {
       const filters = ["All", "Driver", "Passenger", "Sand", "Dirt"];
+      const revOn = !!(state.profile && state.profile.newMemberRevAlert);
       const list = state.riders.filter(u => {
         if (state.ridersFilter === "Driver" || state.ridersFilter === "Passenger") return u.role === state.ridersFilter;
         if (state.ridersFilter === "Sand" || state.ridersFilter === "Dirt") return u.terrain.includes(state.ridersFilter);
@@ -4411,6 +4584,18 @@
       return `
         <div class="chip-row">
           ${filters.map(f => `<button class="chip ${state.ridersFilter === f ? 'active' : ''}" data-udf="${f}" type="button">${f}</button>`).join("")}
+        </div>
+        <div class="metal-card" style="padding:10px 12px;margin-bottom:10px;border-color:${revOn ? 'rgba(29,120,255,0.55)' : 'rgba(255,255,255,0.14)'};">
+          <div class="row-between" style="gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-style:italic;font-size:12.5px;">&#128266; New Member Rev Alert</div>
+              <div class="small muted">${revOn ? 'ON — plays SxS rev when a new rider joins' : 'OFF — silent when new riders sign up'}</div>
+            </div>
+            <div class="row-gap" style="flex-shrink:0;">
+              <button class="demo-pill" id="ridersTestRev" type="button" style="white-space:nowrap;">Test Rev</button>
+              <button class="switch ${revOn ? 'on' : ''}" id="ridersToggleRev" type="button" role="switch" aria-checked="${revOn ? 'true' : 'false'}" aria-label="Toggle new member rev alert"></button>
+            </div>
+          </div>
         </div>
         <div class="small muted mb-2">Private contact info &amp; exact GPS are never shown here.</div>
         ${list.map(u => `
@@ -4507,6 +4692,20 @@
             </div>
           </div>
           <div class="switch ${p.shareLocation ? 'on' : ''}"></div>
+        </div>
+
+        <div class="toggle-row" id="toggleRevAlert">
+          <div class="row-gap" style="min-width:0;">
+            <span class="metal-row-icon">${ICONS.radio}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-style:italic;font-size:13px;">New Member Rev Alert</div>
+              <div class="muted">${p.newMemberRevAlert ? 'ON — plays engine rev when a new member signs up' : 'OFF — opt in for an engine rev sound'}</div>
+            </div>
+          </div>
+          <div class="row-gap" style="flex-shrink:0;">
+            <button class="demo-pill" id="btnTestRev" type="button" style="white-space:nowrap;">Test</button>
+            <div class="switch ${p.newMemberRevAlert ? 'on' : ''}"></div>
+          </div>
         </div>
 
         <div class="metal-card song-card ${song.mode === 'custom' ? 'has-custom' : ''}">
@@ -4926,7 +5125,7 @@
 
     function getOrderedServiceItems(areaName, type) {
       const area = AREAS[areaName];
-      const raw = type === "stay" ? area.stays : type === "fuel" ? area.fuel : area.shops;
+      const raw = type === "stay" ? area.stays : type === "food" ? (area.food || []) : type === "fuel" ? area.fuel : area.shops;
       return raw
         .map((it, origIdx) => ({
           ...it,
@@ -4938,12 +5137,14 @@
         .sort((a, b) => (b._premier ? 1 : 0) - (a._premier ? 1 : 0) || a._origIdx - b._origIdx);
     }
 
-    // SCREENS: LOCAL SERVICES (Stay, Fuel, Shops)
+    // SCREENS: LOCAL SERVICES (Stay, Food, Fuel, Shops)
     function renderService(type) {
       const items = getOrderedServiceItems(state.selectedArea, type);
       const premierCount = items.filter(it => it._premier).length;
       const intro = type === "stay"
         ? `Dune-access campgrounds, RV parks &amp; lodging near <strong>${esc(state.selectedArea)}</strong>. Tap any place to call them directly.`
+        : type === "food"
+        ? `Nearby restaurants, diners, pizza &amp; coffee close to where you're staying in <strong>${esc(state.selectedArea)}</strong>. Tap any spot to call.`
         : type === "fuel"
         ? `Non-ethanol, clear gas &amp; race fuel stops near <strong>${esc(state.selectedArea)}</strong>. Call ahead to confirm hours or grade.`
         : `ATV/SxS rentals, powersports dealers &amp; repair shops near <strong>${esc(state.selectedArea)}</strong>. Tap any listing to call.`;
@@ -4952,12 +5153,16 @@
       return `
         <div class="metal-card" style="padding:10px 12px;margin-bottom:10px;">
           <div class="small" style="color:#dbe4f0;">${intro}</div>
-          <div class="row-between mt-2">
+          <div class="row-between mt-2" style="gap:6px;">
             <div class="row-gap" style="flex-wrap:wrap;">
               <span class="tag blue">${esc(state.selectedArea)}</span>
               ${premierCount > 0 ? `<span class="sxs-gold-tag">&#9733; ${premierCount} Premier</span>` : ""}
             </div>
-            <button class="demo-pill" id="svcChangeArea" type="button">Change Area</button>
+            <div class="row-gap" style="flex-shrink:0;">
+              ${type === "stay" ? `<button class="demo-pill" id="svcJumpFood" type="button" style="white-space:nowrap;">Nearby Food</button>` : ""}
+              ${type === "food" ? `<button class="demo-pill" id="svcJumpStay" type="button" style="white-space:nowrap;">Stays</button>` : ""}
+              <button class="demo-pill" id="svcChangeArea" type="button" style="white-space:nowrap;">Change Area</button>
+            </div>
           </div>
         </div>
         ${items.map((it, idx) => {
@@ -4992,7 +5197,7 @@
           <div class="row-between" style="gap:10px;">
             <div style="min-width:0;">
               <div style="font-size:12.5px;font-weight:800;color:#fde68a;">&#9733; Premier Partner Placement</div>
-              <div class="small muted">Featured ${type === "stay" ? "stays" : type === "fuel" ? "fuel stops" : "shops &amp; dealers"} appear first at the top of this list.</div>
+              <div class="small muted">Featured ${type === "stay" ? "stays" : type === "food" ? "restaurants &amp; cafes" : type === "fuel" ? "fuel stops" : "shops &amp; dealers"} appear first at the top of this list.</div>
             </div>
             <button class="demo-pill" id="btnPremierManage" type="button" style="white-space:nowrap;flex-shrink:0;border-color:rgba(212,168,87,0.55);color:#fde68a;">Manage</button>
           </div>
@@ -5016,6 +5221,7 @@
         case "sxsMonth": body.innerHTML = renderSxsMonth(); bindSxsMonth(); break;
         case "feed": body.innerHTML = renderFeed(); bindFeed(); break;
         case "stay": body.innerHTML = renderService("stay"); bindService(); break;
+        case "food": body.innerHTML = renderService("food"); bindService(); break;
         case "fuel": body.innerHTML = renderService("fuel"); bindService(); break;
         case "shops": body.innerHTML = renderService("shops"); bindService(); break;
       }
@@ -5434,6 +5640,27 @@
       document.querySelectorAll("[data-udf]").forEach(b => {
         b.onclick = () => { state.ridersFilter = b.dataset.udf; render(); };
       });
+      const rTog = document.getElementById("ridersToggleRev");
+      if (rTog) {
+        rTog.onclick = () => {
+          state.profile.newMemberRevAlert = !state.profile.newMemberRevAlert;
+          saveState();
+          render();
+          if (state.profile.newMemberRevAlert) {
+            playEngineRev(true);
+            showToast("Rev Alert ON — engine revs when new riders join!");
+          } else {
+            showToast("Rev Alert OFF (muted)");
+          }
+        };
+      }
+      const rTest = document.getElementById("ridersTestRev");
+      if (rTest) {
+        rTest.onclick = () => {
+          const ok = playEngineRev(true);
+          showToast(ok ? "BRRRAP! New member rev preview" : "Audio blocked by browser — tap again");
+        };
+      }
       document.querySelectorAll("[data-invite]").forEach(b => {
         b.onclick = () => {
           const u = state.riders.find(x => x.id === b.dataset.invite);
@@ -5451,6 +5678,28 @@
       document.getElementById("toggleDirt").onclick = () => { state.profile.dirt = !state.profile.dirt; saveState(); render(); };
       document.getElementById("toggleBuddy").onclick = () => { state.profile.lookingBuddy = !state.profile.lookingBuddy; saveState(); render(); };
       document.getElementById("toggleShareLoc").onclick = () => { state.profile.shareLocation = !state.profile.shareLocation; saveState(); render(); };
+      const testRevBtn = document.getElementById("btnTestRev");
+      if (testRevBtn) {
+        testRevBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          const ok = playEngineRev(true);
+          showToast(ok ? "BRRRAP! New member rev preview" : "Audio blocked by browser — tap again");
+        };
+      }
+      const revRow = document.getElementById("toggleRevAlert");
+      if (revRow) {
+        revRow.onclick = () => {
+          state.profile.newMemberRevAlert = !state.profile.newMemberRevAlert;
+          saveState();
+          render();
+          if (state.profile.newMemberRevAlert) {
+            playEngineRev(true);
+            showToast("Rev Alert ON — engine revs when new riders join!");
+          } else {
+            showToast("Rev Alert OFF (muted)");
+          }
+        };
+      }
       document.getElementById("btnProfileSxsMonth").onclick = () => go("sxsMonth");
       document.getElementById("btnSaveProfile").onclick = async () => {
         saveState();
@@ -6075,6 +6324,10 @@
           };
         });
       };
+      const jumpFood = document.getElementById("svcJumpFood");
+      if (jumpFood) jumpFood.onclick = () => go("food");
+      const jumpStay = document.getElementById("svcJumpStay");
+      if (jumpStay) jumpStay.onclick = () => go("stay");
       document.querySelectorAll("[data-stop-card]").forEach(el => {
         el.addEventListener("click", (ev) => ev.stopPropagation());
       });
@@ -6111,11 +6364,11 @@
       const pmBtn = document.getElementById("btnPremierManage");
       if (pmBtn) {
         pmBtn.onclick = () => {
-          const type = state.screen === "stay" ? "stay" : state.screen === "fuel" ? "fuel" : "shops";
+          const type = state.screen === "stay" ? "stay" : state.screen === "food" ? "food" : state.screen === "fuel" ? "fuel" : "shops";
           const areaName = state.selectedArea;
           const area = AREAS[areaName];
-          const raw = type === "stay" ? area.stays : type === "fuel" ? area.fuel : area.shops;
-          const typeLabel = type === "stay" ? "places to stay" : type === "fuel" ? "fuel stops" : "shops &amp; dealers";
+          const raw = type === "stay" ? area.stays : type === "food" ? (area.food || []) : type === "fuel" ? area.fuel : area.shops;
+          const typeLabel = type === "stay" ? "places to stay" : type === "food" ? "restaurants &amp; cafes" : type === "fuel" ? "fuel stops" : "shops &amp; dealers";
           const fbConnected = isFirebaseMode();
           state.premierListings = state.premierListings || {};
 
@@ -6150,7 +6403,7 @@
             const inquiryPane = `
               <span class="sxs-gold-tag mb-2" style="display:inline-block;">&#9733; Feature Your Business</span>
               <p class="small" style="color:#cbd5e1;margin:6px 0 10px;">
-                Want top placement for your campground, hotel, fuel stop, rental fleet, or shop? Send a request below. <strong>No payment is collected here</strong> — billing is turned on only after founder approval.
+                Want top placement for your campground, hotel, restaurant, fuel stop, rental fleet, or shop? Send a request below. <strong>No payment is collected here</strong> — billing is turned on only after founder approval.
               </p>
               <form id="premierInquiryForm">
                 <div class="field">
@@ -6168,8 +6421,9 @@
                     <label for="piType">Category</label>
                     <select class="select" id="piType">
                       <option value="stay" ${type === "stay" ? "selected" : ""}>Stay</option>
-                      <option value="shops" ${type === "shops" ? "selected" : ""}>Shops</option>
+                      <option value="food" ${type === "food" ? "selected" : ""}>Food</option>
                       <option value="fuel" ${type === "fuel" ? "selected" : ""}>Fuel</option>
+                      <option value="shops" ${type === "shops" ? "selected" : ""}>Shops</option>
                     </select>
                   </div>
                 </div>
