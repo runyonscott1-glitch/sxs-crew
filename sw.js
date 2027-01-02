@@ -1,4 +1,4 @@
-const CACHE = 'sxs-crew-v21';
+const CACHE = 'sxs-crew-v22';
 const ASSETS = [
   './',
   './index.html',
