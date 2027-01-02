@@ -316,6 +316,15 @@
         customSong: sanitizeCustomSong(profile.customSong),
         updatedAt: s.serverTimestamp()
       };
+      const relStatus = (profile.relationshipStatus === "Single" || profile.relationshipStatus === "Married")
+        ? profile.relationshipStatus
+        : "";
+      // Only store status when rider explicitly chooses Single or Married
+      if (relStatus) {
+        docData.relationshipStatus = relStatus;
+      } else {
+        docData.relationshipStatus = s.deleteField();
+      }
       // Only attach coarse approximate coords when rider explicitly opts into location sharing!
       if (shareLoc && coordsIfOptedIn && typeof coordsIfOptedIn.lat === "number" && typeof coordsIfOptedIn.lng === "number") {
         docData.approxLat = approxRound(coordsIfOptedIn.lat);
@@ -378,6 +387,8 @@
             machine: d.machine || (d.role === "Passenger" ? "Passenger" : "SxS"),
             terrain: terrain.length ? terrain : ["Sand"],
             bio: d.lookingBuddy ? `Looking for a riding buddy near ${d.homeArea || "Oregon Dunes"}.` : `Rides ${d.homeArea || "Oregon Dunes"}.`,
+            lookingBuddy: !!d.lookingBuddy,
+            relationshipStatus: (d.relationshipStatus === "Single" || d.relationshipStatus === "Married") ? d.relationshipStatus : "",
             shareLocation: !!d.shareLocation,
             approxLat: d.shareLocation ? d.approxLat : undefined,
             approxLng: d.shareLocation ? d.approxLng : undefined,

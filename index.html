@@ -2478,6 +2478,7 @@
         sand: true,
         dirt: false,
         lookingBuddy: true,
+        relationshipStatus: "", // "" (prefer not to say) | "Single" | "Married"
         shareLocation: false,
         newMemberRevAlert: false,
         songId: "throttle",
@@ -3579,6 +3580,7 @@
                   sand: typeof publicProfile.sand === "boolean" ? publicProfile.sand : state.profile.sand,
                   dirt: typeof publicProfile.dirt === "boolean" ? publicProfile.dirt : state.profile.dirt,
                   lookingBuddy: typeof publicProfile.lookingBuddy === "boolean" ? publicProfile.lookingBuddy : state.profile.lookingBuddy,
+                  relationshipStatus: (publicProfile.relationshipStatus === "Single" || publicProfile.relationshipStatus === "Married") ? publicProfile.relationshipStatus : "",
                   shareLocation: !!publicProfile.shareLocation,
                   songId: publicProfile.songId || state.profile.songId,
                   customSong: publicProfile.customSong !== undefined ? publicProfile.customSong : state.profile.customSong
@@ -4773,6 +4775,7 @@
             <div class="row-between">
               <div class="tag-row" style="margin:0;">
                 ${u.terrain.map(t => `<span class="tag">${t}</span>`).join("")}
+                ${(u.relationshipStatus === "Single" || u.relationshipStatus === "Married") ? `<span class="tag">${esc(u.relationshipStatus)}</span>` : ""}
               </div>
               <button class="demo-pill ${u.invited ? 'active-cobalt' : ''}" data-invite="${esc(u.id)}" type="button">
                 ${u.invited ? '&#10003; Invited' : 'Invite to Ride'}
@@ -4804,6 +4807,7 @@
             <div class="muted" style="margin-top:5px;">
               <strong>${esc(p.role)}</strong> &middot; ${esc(p.machine)} &middot; ${esc(p.homeArea)}
             </div>
+            ${(p.relationshipStatus === "Single" || p.relationshipStatus === "Married") ? `<div style="margin-top:5px;"><span class="tag">${esc(p.relationshipStatus)}</span></div>` : ""}
           </div>
         </div>
 
@@ -4831,6 +4835,18 @@
             </div>
           </div>
           <div class="switch ${p.lookingBuddy ? 'on' : ''}"></div>
+        </div>
+
+        <div class="metal-card" style="padding:10px 12px;margin-bottom:8px;">
+          <div class="row-between" style="margin-bottom:7px;gap:8px;">
+            <div style="font-weight:800;font-style:italic;font-size:13px;">Relationship Status <span class="muted" style="font-weight:600;font-style:normal;font-size:11px;">(Optional)</span></div>
+            <div class="small muted">${(p.relationshipStatus === "Single" || p.relationshipStatus === "Married") ? esc(p.relationshipStatus) : 'Not shared'}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+            <button class="chip ${p.relationshipStatus === 'Single' ? 'active' : ''}" data-rel-status="Single" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Single</button>
+            <button class="chip ${p.relationshipStatus === 'Married' ? 'active' : ''}" data-rel-status="Married" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Married</button>
+            <button class="chip ${p.relationshipStatus !== 'Single' && p.relationshipStatus !== 'Married' ? 'active' : ''}" data-rel-status="" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Don't Say</button>
+          </div>
         </div>
 
         <div class="toggle-row" id="toggleShareLoc">
@@ -5827,6 +5843,15 @@
       document.getElementById("toggleSand").onclick = () => { state.profile.sand = !state.profile.sand; saveState(); render(); };
       document.getElementById("toggleDirt").onclick = () => { state.profile.dirt = !state.profile.dirt; saveState(); render(); };
       document.getElementById("toggleBuddy").onclick = () => { state.profile.lookingBuddy = !state.profile.lookingBuddy; saveState(); render(); };
+      document.querySelectorAll("[data-rel-status]").forEach(btn => {
+        btn.onclick = () => {
+          const val = btn.dataset.relStatus || "";
+          state.profile.relationshipStatus = (val === "Single" || val === "Married") ? val : "";
+          saveState();
+          render();
+          showToast(state.profile.relationshipStatus ? `Status set to ${state.profile.relationshipStatus}` : "Status hidden (not shared)");
+        };
+      });
       document.getElementById("toggleShareLoc").onclick = () => { state.profile.shareLocation = !state.profile.shareLocation; saveState(); render(); };
       const testRevBtn = document.getElementById("btnTestRev");
       if (testRevBtn) {
@@ -6231,14 +6256,28 @@
               <button class="chip ${p.role === 'Passenger' ? 'active' : ''}" id="epRolePax" type="button">Passenger</button>
             </div>
           </div>
+          <div class="field"><label>Relationship Status (Optional)</label>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+              <button class="chip ${p.relationshipStatus === 'Single' ? 'active' : ''}" data-ep-rel="Single" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Single</button>
+              <button class="chip ${p.relationshipStatus === 'Married' ? 'active' : ''}" data-ep-rel="Married" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Married</button>
+              <button class="chip ${p.relationshipStatus !== 'Single' && p.relationshipStatus !== 'Married' ? 'active' : ''}" data-ep-rel="" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Don't Say</button>
+            </div>
+          </div>
           <div class="field"><label>My Machine</label><input class="input" id="epMachine" value="${esc(p.machine)}" /></div>
           <button class="btn-primary" id="epSave" type="button">Save Changes</button>
         `);
         let tempRole = p.role;
+        let tempRel = (p.relationshipStatus === "Single" || p.relationshipStatus === "Married") ? p.relationshipStatus : "";
         const drv = document.getElementById("epRoleDrv");
         const pax = document.getElementById("epRolePax");
         drv.onclick = () => { tempRole = "Driver"; drv.classList.add("active"); pax.classList.remove("active"); };
         pax.onclick = () => { tempRole = "Passenger"; pax.classList.add("active"); drv.classList.remove("active"); };
+        document.querySelectorAll("[data-ep-rel]").forEach(btn => {
+          btn.onclick = () => {
+            tempRel = btn.dataset.epRel || "";
+            document.querySelectorAll("[data-ep-rel]").forEach(b => b.classList.toggle("active", b === btn));
+          };
+        });
 
         document.getElementById("epPhoto").onchange = (ev) => {
           const file = ev.target.files?.[0];
@@ -6254,6 +6293,7 @@
           p.stateFull = document.getElementById("epState").value.trim() || "Oregon";
           p.homeArea = document.getElementById("epArea").value;
           p.role = tempRole;
+          p.relationshipStatus = tempRel;
           p.machine = document.getElementById("epMachine").value.trim() || "Polaris RZR";
           saveState();
           closeModal();

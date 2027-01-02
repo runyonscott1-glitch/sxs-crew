@@ -24,7 +24,9 @@ service cloud.firestore {
         // If shareLocation is false, exact/approx GPS coordinates must NOT be present!
         && (data.shareLocation == true || !data.keys().hasAny(['approxLat', 'approxLng']))
         // Optional profile song card: strictly limited fields when present
-        && (!data.keys().hasAny(['customSong']) || data.customSong == null || (data.customSong is map && data.customSong.keys().hasOnly(['title', 'artist', 'url', 'provider'])));
+        && (!data.keys().hasAny(['customSong']) || data.customSong == null || (data.customSong is map && data.customSong.keys().hasOnly(['title', 'artist', 'url', 'provider'])))
+        // Optional rider status: only allowed values when provided
+        && (!data.keys().hasAny(['relationshipStatus']) || data.relationshipStatus in ['', 'Single', 'Married']);
     }
 
     // 1. PUBLIC/CREW RIDER PROFILES — Zero private info; location only when opted in
