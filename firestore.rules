@@ -26,7 +26,11 @@ service cloud.firestore {
         // Optional profile song card: strictly limited fields when present
         && (!data.keys().hasAny(['customSong']) || data.customSong == null || (data.customSong is map && data.customSong.keys().hasOnly(['title', 'artist', 'url', 'provider'])))
         // Optional rider status: only allowed values when provided
-        && (!data.keys().hasAny(['relationshipStatus']) || data.relationshipStatus in ['', 'Single', 'Married']);
+        && (!data.keys().hasAny(['relationshipStatus']) || data.relationshipStatus in ['', 'Single', 'Married'])
+        // Optional structured SxS fields
+        && (!data.keys().hasAny(['machineYear']) || (data.machineYear is string && data.machineYear.size() <= 8))
+        && (!data.keys().hasAny(['machineMake']) || (data.machineMake is string && data.machineMake.size() <= 40))
+        && (!data.keys().hasAny(['machineModel']) || (data.machineModel is string && data.machineModel.size() <= 60));
     }
 
     // 1. PUBLIC/CREW RIDER PROFILES — Zero private info; location only when opted in

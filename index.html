@@ -2417,6 +2417,133 @@
       { id: "united", title: "United We Ride", artist: "SXS House Mix", notes: [262, 330, 392, 523] }
     ];
 
+    const SXS_YEARS = Array.from({ length: 24 }, (_, i) => String(2027 - i));
+
+    const SXS_MODELS_BY_MAKE = {
+      "Polaris": [
+        "RZR Pro R", "RZR Pro R 4", "RZR Pro S", "RZR Pro S 4",
+        "RZR Pro XP", "RZR Pro XP 4", "RZR Turbo R", "RZR Turbo R 4",
+        "RZR XP 1000", "RZR XP 4 1000", "RZR XP Turbo", "RZR XP 4 Turbo",
+        "RZR XP Turbo S", "RZR S 1000", "RZR Trail 900", "RZR Trail S 1000", "RZR 200",
+        "General XP 1000", "General XP 4 1000", "General 1000",
+        "Ranger XP 1000", "Ranger Crew XP 1000", "Ranger 1000", "Ranger XD 1500",
+        "Xpedition ADV", "Xpedition XP", "Other"
+      ],
+      "Can-Am": [
+        "Maverick R", "Maverick R MAX",
+        "Maverick X3 X RS Turbo RR", "Maverick X3 X DS Turbo RR",
+        "Maverick X3 MAX X RS", "Maverick X3 MAX X DS",
+        "Maverick X3 DS Turbo", "Maverick X3 X RC", "Maverick X3 X MR",
+        "Maverick Sport", "Maverick Trail",
+        "Commander XT", "Commander MAX",
+        "Defender HD10", "Defender MAX HD10", "Defender HD9", "Defender HD7", "Other"
+      ],
+      "Kawasaki": [
+        "Teryx KRX 1000", "Teryx KRX4 1000", "Teryx H2",
+        "Teryx 800", "Teryx4 800",
+        "Mule Pro-FXT 1000", "Mule Pro-FX 1000", "Mule Pro-DXT", "Mule SX", "Other"
+      ],
+      "Honda": [
+        "Talon 1000R", "Talon 1000X", "Talon 1000X-4", "Talon 1000R-4",
+        "Pioneer 1000", "Pioneer 1000-5", "Pioneer 1000-6",
+        "Pioneer 700", "Pioneer 700-4", "Pioneer 520", "Other"
+      ],
+      "Yamaha": [
+        "YXZ1000R", "YXZ1000R SS",
+        "Wolverine RMAX2 1000", "Wolverine RMAX4 1000",
+        "Wolverine X2", "Wolverine X4", "Viking", "Viking VI", "Other"
+      ],
+      "CFMoto": [
+        "ZForce 950 Sport", "ZForce 950 Sport 4", "ZForce 950 Trail",
+        "ZForce 800 Trail", "ZForce Z10",
+        "UForce 1000", "UForce 1000 XL", "UForce U10 Pro", "Other"
+      ],
+      "Segway Powersports": [
+        "Villain SX10", "Villain SX10 W", "Villain SX10 X",
+        "Super Villain", "Fugleman UT10", "Other"
+      ],
+      "Arctic Cat": [
+        "Wildcat XX", "Wildcat XX LTD", "Wildcat XX Black Hills",
+        "Prowler Pro", "Prowler Pro Crew", "Other"
+      ],
+      "Tracker Off Road": [
+        "XTR 1000", "Wildcat XX", "800SX", "500S", "Other"
+      ],
+      "John Deere": [
+        "Gator XUV835M", "Gator XUV835R", "Gator RSX860", "Gator XUV590M", "Other"
+      ],
+      "Other": ["Custom / Other"]
+    };
+
+    function formatMachineLabel(year, make, model, customText) {
+      const y = String(year || "").trim();
+      const mk = String(make || "").trim();
+      const md = String(model || "").trim();
+      const custom = String(customText || "").trim();
+      if (mk === "Other" || md === "Other" || md === "Custom / Other") {
+        const parts = [y];
+        if (mk && mk !== "Other") parts.push(mk);
+        if (custom) parts.push(custom);
+        else if (mk === "Other") parts.push("Custom SxS");
+        return parts.filter(Boolean).join(" ") || "SxS / UTV";
+      }
+      return [y, mk, md].filter(Boolean).join(" ") || "SxS / UTV";
+    }
+
+    function parseMachineFields(profile) {
+      let year = String((profile && profile.machineYear) || "").trim();
+      let make = String((profile && profile.machineMake) || "").trim();
+      let model = String((profile && profile.machineModel) || "").trim();
+      let custom = "";
+      const raw = String((profile && profile.machine) || "").trim();
+
+      if (!make && raw) {
+        let rest = raw;
+        const ym = rest.match(/^(20\d{2})\s+(.*)$/);
+        if (ym) {
+          if (!year) year = ym[1];
+          rest = ym[2].trim();
+        }
+        const matchedMake = Object.keys(SXS_MODELS_BY_MAKE).find(k => k !== "Other" && rest.toLowerCase().startsWith(k.toLowerCase()));
+        if (matchedMake) {
+          make = matchedMake;
+          const afterMake = rest.slice(matchedMake.length).trim();
+          const models = SXS_MODELS_BY_MAKE[matchedMake] || [];
+          const matchedModel = models.find(m => m !== "Other" && m.toLowerCase() === afterMake.toLowerCase())
+            || models.find(m => m !== "Other" && afterMake.toLowerCase().includes(m.toLowerCase()));
+          if (matchedModel) {
+            model = matchedModel;
+          } else if (afterMake) {
+            model = "Other";
+            custom = afterMake;
+          }
+        } else {
+          make = "Other";
+          model = "Custom / Other";
+          custom = rest;
+        }
+      } else if ((make === "Other" || model === "Other" || model === "Custom / Other") && raw) {
+        let rest = raw;
+        if (year && rest.startsWith(year)) rest = rest.slice(year.length).trim();
+        if (make && make !== "Other" && rest.toLowerCase().startsWith(make.toLowerCase())) rest = rest.slice(make.length).trim();
+        custom = rest;
+      }
+
+      if (make && !SXS_MODELS_BY_MAKE[make]) {
+        custom = [make, model].filter(Boolean).join(" ") || raw;
+        make = "Other";
+        model = "Custom / Other";
+      }
+      if (make && model) {
+        const list = SXS_MODELS_BY_MAKE[make] || ["Other"];
+        if (!list.includes(model)) {
+          custom = model;
+          model = make === "Other" ? "Custom / Other" : "Other";
+        }
+      }
+      return { year, make, model, custom };
+    }
+
     const DEFAULT_STATE = {
       screen: "home",
       prevScreen: "home",
@@ -2475,6 +2602,9 @@
         homeArea: "Oregon Dunes",
         role: "Driver",
         machine: "Polaris RZR Pro R",
+        machineYear: "",
+        machineMake: "Polaris",
+        machineModel: "RZR Pro R",
         sand: true,
         dirt: false,
         lookingBuddy: true,
@@ -3577,6 +3707,9 @@
                   homeArea: publicProfile.homeArea || state.profile.homeArea,
                   role: publicProfile.role || state.profile.role,
                   machine: publicProfile.machine || state.profile.machine,
+                  machineYear: publicProfile.machineYear !== undefined ? publicProfile.machineYear : state.profile.machineYear,
+                  machineMake: publicProfile.machineMake !== undefined ? publicProfile.machineMake : state.profile.machineMake,
+                  machineModel: publicProfile.machineModel !== undefined ? publicProfile.machineModel : state.profile.machineModel,
                   sand: typeof publicProfile.sand === "boolean" ? publicProfile.sand : state.profile.sand,
                   dirt: typeof publicProfile.dirt === "boolean" ? publicProfile.dirt : state.profile.dirt,
                   lookingBuddy: typeof publicProfile.lookingBuddy === "boolean" ? publicProfile.lookingBuddy : state.profile.lookingBuddy,
@@ -4786,12 +4919,51 @@
       `;
     }
 
+    function buildSxsPickerHtml(prefix, parsed) {
+      const yr = parsed.year || "";
+      const mk = parsed.make || "";
+      const md = parsed.model || "";
+      const custom = parsed.custom || "";
+      const models = mk && SXS_MODELS_BY_MAKE[mk] ? SXS_MODELS_BY_MAKE[mk] : [];
+      const showCustom = mk === "Other" || md === "Other" || md === "Custom / Other";
+      return `
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label for="${prefix}Year" style="display:block;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Year</label>
+            <select class="select" id="${prefix}Year" style="padding:8px 10px;font-size:13px;">
+              <option value="">Select Year</option>
+              ${SXS_YEARS.map(y => `<option value="${y}" ${y === yr ? 'selected' : ''}>${y}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label for="${prefix}Make" style="display:block;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Make</label>
+            <select class="select" id="${prefix}Make" style="padding:8px 10px;font-size:13px;">
+              <option value="">Select Make</option>
+              ${Object.keys(SXS_MODELS_BY_MAKE).map(m => `<option value="${esc(m)}" ${m === mk ? 'selected' : ''}>${esc(m)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="${prefix}Model" style="display:block;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Model</label>
+          <select class="select" id="${prefix}Model" style="padding:8px 10px;font-size:13px;" ${mk ? '' : 'disabled'}>
+            <option value="">${mk ? 'Select Model' : 'Choose Make first'}</option>
+            ${models.map(m => `<option value="${esc(m)}" ${m === md ? 'selected' : ''}>${esc(m)}</option>`).join("")}
+          </select>
+        </div>
+        <div id="${prefix}CustomWrap" style="margin-top:8px;display:${showCustom ? 'block' : 'none'};">
+          <label for="${prefix}Custom" style="display:block;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Custom Make / Model</label>
+          <input class="input" id="${prefix}Custom" maxlength="60" placeholder="Enter your SxS make/model" value="${esc(custom)}" style="padding:8px 10px;font-size:13px;" />
+        </div>
+      `;
+    }
+
     // SCREEN: RIDER PROFILE (CREW-02 — matching uploaded mockups!)
     function renderProfile() {
       const p = state.profile;
       const song = getProfileSongInfo(p);
       const avatarSrc = p.photoUrl || ASSETS.avatar;
       const activeUser = getActiveUser();
+      const parsedSxs = parseMachineFields(p);
       return `
         <div class="profile-banner">
           <img src="${ASSETS.hero}" alt="Rider profile banner" />
@@ -4847,6 +5019,13 @@
             <button class="chip ${p.relationshipStatus === 'Married' ? 'active' : ''}" data-rel-status="Married" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Married</button>
             <button class="chip ${p.relationshipStatus !== 'Single' && p.relationshipStatus !== 'Married' ? 'active' : ''}" data-rel-status="" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Don't Say</button>
           </div>
+        </div>
+
+        <div class="metal-card" style="padding:10px 12px;margin-bottom:8px;">
+          <div class="row-between" style="margin-bottom:7px;gap:8px;">
+            <div style="font-weight:800;font-style:italic;font-size:13px;">My SXS <span class="muted" style="font-weight:600;font-style:normal;font-size:11px;">(Year / Make / Model)</span></div>
+          </div>
+          ${buildSxsPickerHtml("prSxs", parsedSxs)}
         </div>
 
         <div class="toggle-row" id="toggleShareLoc">
@@ -5839,6 +6018,67 @@
       });
     }
 
+    function bindSxsPicker(prefix, onChange) {
+      const yrEl = document.getElementById(`${prefix}Year`);
+      const mkEl = document.getElementById(`${prefix}Make`);
+      const mdEl = document.getElementById(`${prefix}Model`);
+      const cwEl = document.getElementById(`${prefix}CustomWrap`);
+      const cuEl = document.getElementById(`${prefix}Custom`);
+      if (!yrEl || !mkEl || !mdEl) return null;
+
+      function syncModels(preferredModel) {
+        const mk = mkEl.value;
+        const models = mk && SXS_MODELS_BY_MAKE[mk] ? SXS_MODELS_BY_MAKE[mk] : [];
+        mdEl.disabled = !mk;
+        mdEl.innerHTML = `<option value="">${mk ? "Select Model" : "Choose Make first"}</option>` +
+          models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+        if (preferredModel && models.includes(preferredModel)) {
+          mdEl.value = preferredModel;
+        } else if (mk === "Other") {
+          mdEl.value = "Custom / Other";
+        } else {
+          mdEl.value = "";
+        }
+        syncCustomVisibility();
+      }
+
+      function syncCustomVisibility() {
+        const mk = mkEl.value;
+        const md = mdEl.value;
+        const needCustom = mk === "Other" || md === "Other" || md === "Custom / Other";
+        if (cwEl) cwEl.style.display = needCustom ? "block" : "none";
+      }
+
+      function getValue() {
+        const year = yrEl.value || "";
+        const make = mkEl.value || "";
+        const model = mdEl.value || "";
+        const custom = cuEl ? cuEl.value.trim() : "";
+        return {
+          machineYear: year,
+          machineMake: make,
+          machineModel: model,
+          customText: custom,
+          machine: formatMachineLabel(year, make, model, custom)
+        };
+      }
+
+      yrEl.onchange = () => onChange(getValue());
+      mkEl.onchange = () => {
+        syncModels("");
+        onChange(getValue());
+      };
+      mdEl.onchange = () => {
+        syncCustomVisibility();
+        onChange(getValue());
+      };
+      if (cuEl) {
+        cuEl.oninput = () => onChange(getValue(), true);
+        cuEl.onchange = () => onChange(getValue(), false);
+      }
+      return { getValue };
+    }
+
     function bindProfile() {
       document.getElementById("toggleSand").onclick = () => { state.profile.sand = !state.profile.sand; saveState(); render(); };
       document.getElementById("toggleDirt").onclick = () => { state.profile.dirt = !state.profile.dirt; saveState(); render(); };
@@ -5851,6 +6091,21 @@
           render();
           showToast(state.profile.relationshipStatus ? `Status set to ${state.profile.relationshipStatus}` : "Status hidden (not shared)");
         };
+      });
+      bindSxsPicker("prSxs", (val, isTyping) => {
+        state.profile.machineYear = val.machineYear;
+        state.profile.machineMake = val.machineMake;
+        state.profile.machineModel = val.machineModel;
+        state.profile.machine = val.machine;
+        saveState();
+        const metaEl = document.querySelector(".profile-identity .muted");
+        if (metaEl) {
+          metaEl.innerHTML = `<strong>${esc(state.profile.role)}</strong> &middot; ${esc(state.profile.machine)} &middot; ${esc(state.profile.homeArea)}`;
+        }
+        if (!isTyping) {
+          const ready = val.machineMake && val.machineModel && val.machineModel !== "Other" && val.machineModel !== "Custom / Other";
+          if (ready) showToast(`SxS updated: ${val.machine}`);
+        }
       });
       document.getElementById("toggleShareLoc").onclick = () => { state.profile.shareLocation = !state.profile.shareLocation; saveState(); render(); };
       const testRevBtn = document.getElementById("btnTestRev");
@@ -6231,6 +6486,7 @@
 
       document.getElementById("btnEditProfile").onclick = () => {
         const p = state.profile;
+        const parsedSxs = parseMachineFields(p);
         openModal(`
           <div class="modal-head">
             <div class="modal-title">Create / Edit Rider Profile</div>
@@ -6263,11 +6519,20 @@
               <button class="chip ${p.relationshipStatus !== 'Single' && p.relationshipStatus !== 'Married' ? 'active' : ''}" data-ep-rel="" type="button" style="text-align:center;justify-content:center;padding:7px 6px;">Don't Say</button>
             </div>
           </div>
-          <div class="field"><label>My Machine</label><input class="input" id="epMachine" value="${esc(p.machine)}" /></div>
+          <div class="field">
+            <label>My SXS (Year / Make / Model)</label>
+            ${buildSxsPickerHtml("epSxs", parsedSxs)}
+          </div>
           <button class="btn-primary" id="epSave" type="button">Save Changes</button>
         `);
         let tempRole = p.role;
         let tempRel = (p.relationshipStatus === "Single" || p.relationshipStatus === "Married") ? p.relationshipStatus : "";
+        let tempSxs = {
+          machineYear: parsedSxs.year,
+          machineMake: parsedSxs.make,
+          machineModel: parsedSxs.model,
+          machine: formatMachineLabel(parsedSxs.year, parsedSxs.make, parsedSxs.model, parsedSxs.custom)
+        };
         const drv = document.getElementById("epRoleDrv");
         const pax = document.getElementById("epRolePax");
         drv.onclick = () => { tempRole = "Driver"; drv.classList.add("active"); pax.classList.remove("active"); };
@@ -6277,6 +6542,9 @@
             tempRel = btn.dataset.epRel || "";
             document.querySelectorAll("[data-ep-rel]").forEach(b => b.classList.toggle("active", b === btn));
           };
+        });
+        const epPicker = bindSxsPicker("epSxs", (val) => {
+          tempSxs = val;
         });
 
         document.getElementById("epPhoto").onchange = (ev) => {
@@ -6288,13 +6556,17 @@
         };
         document.getElementById("mClose").onclick = closeModal;
         document.getElementById("epSave").onclick = () => {
+          const chosenSxs = epPicker ? epPicker.getValue() : tempSxs;
           p.name = document.getElementById("epName").value.trim() || "Rider";
           p.city = document.getElementById("epCity").value.trim() || "Medford";
           p.stateFull = document.getElementById("epState").value.trim() || "Oregon";
           p.homeArea = document.getElementById("epArea").value;
           p.role = tempRole;
           p.relationshipStatus = tempRel;
-          p.machine = document.getElementById("epMachine").value.trim() || "Polaris RZR";
+          p.machineYear = chosenSxs.machineYear;
+          p.machineMake = chosenSxs.machineMake;
+          p.machineModel = chosenSxs.machineModel;
+          p.machine = chosenSxs.machine || "SxS / UTV";
           saveState();
           closeModal();
           render();
